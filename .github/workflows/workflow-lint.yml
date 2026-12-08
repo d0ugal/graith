@@ -59,7 +59,7 @@ jobs:
     # Pin the complete Renovate runtime, including its transitive dependency
     # graph, rather than resolving an npm tree during the workflow run.
     container:
-      image: renovate/renovate:45.20.3@sha256:0703dc77ad737d020ed7cde8e0740a24647a86463b34263b01e2e417843a54cc
+      image: renovate/renovate:45.20.7@sha256:71975aabb0228776d1a6218730d35fdbacbd2e74d0b59ad3b963d47378c882fb
       # GitHub's checkout action writes runner command files mounted as root.
       options: --user 0
     permissions:
