@@ -95,7 +95,7 @@ require (
 	github.com/sahilm/fuzzy v0.1.3 // indirect
 	github.com/tailscale/certstore v0.1.1-0.20261206224942-58eb8532eef2 // indirect
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55 // indirect
-	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833 // indirect
+	github.com/tailscale/hujson v0.0.0-20261208193648-91791f591629 // indirect
 	github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc // indirect
 	github.com/tailscale/web-client-prebuilt v0.0.0-20260917222731-e0ed2d0d0fea // indirect
 	github.com/tailscale/wireguard-go v0.0.0-20261204003109-5d2f71d36889 // indirect
