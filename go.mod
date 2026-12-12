@@ -32,7 +32,7 @@ require (
 	golang.org/x/term v0.48.0
 	google.golang.org/grpc v1.85.1
 	modernc.org/sqlite v1.64.0
-	tailscale.com v1.106.4
+	tailscale.com v1.106.5
 )
 
 require (
