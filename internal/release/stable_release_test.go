@@ -362,6 +362,7 @@ func TestStableLinuxArchiveAndPackagesCarryNativeEvidence(t *testing.T) {
 		"rpm_payload=\"$staging/rpm-payload.cpio\"",
 		"cpio -it --quiet --absolute-filenames <\"$rpm_payload\"",
 		"cpio -idm --quiet --no-absolute-filenames <\"$rpm_payload\"",
+		`normalize_rpm_listing <<<"$package_listing"`,
 		"stable Linux rpm contains a non-canonical member",
 	} {
 		if !strings.Contains(verifier, required) {

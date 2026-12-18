@@ -505,7 +505,20 @@ test_linux_artifact() {
 }
 
 test_linux_archive_policy() {
+    local listing invalid
     libghostty_archive_helper test
+
+    listing="$(normalize_rpm_listing <<<'./usr/bin/gr
+/usr/share/doc/graith/README.md')"
+    if [[ "$listing" != $'usr/bin/gr\nusr/share/doc/graith/README.md' ]]; then
+        die "unexpected normalized RPM listing: $listing"
+    fi
+    for invalid in 'usr/bin/gr' '//usr/bin/gr' './/usr/bin/gr' './usr//bin/gr' \
+        './usr/./bin/gr' './usr/../bin/gr' './usr/bin/' './'; do
+        if normalize_rpm_listing <<<"$invalid" >/dev/null 2>&1; then
+            die "RPM listing accepted a non-canonical member: $invalid"
+        fi
+    done
 }
 
 build_local() {
@@ -3110,6 +3123,23 @@ verify_linux_dev_archive() (
     fi
 )
 
+# RPM payloads use either / or ./ as their root marker. Remove exactly one
+# marker for comparison, keeping extraction on cpio's relative-path mode.
+normalize_rpm_listing() {
+    local member
+    while IFS= read -r member; do
+        case "$member" in
+            ./*) member="${member#./}" ;;
+            /*) member="${member#/}" ;;
+            *) die "stable Linux rpm contains a non-canonical member"; return 1 ;;
+        esac
+        case "/$member/" in
+            *//*|*/./*|*/../*) die "stable Linux rpm contains a non-canonical member"; return 1 ;;
+        esac
+        printf '%s\n' "$member"
+    done
+}
+
 verify_linux_release_bundle() (
     local archive="${1:-}"
     local deb="${2:-}"
@@ -3214,12 +3244,7 @@ verify_linux_release_bundle() (
                 package_listing="$(
                     cpio -it --quiet --absolute-filenames <"$rpm_payload"
                 )"
-                if grep -Ev '^/[^/]' <<<"$package_listing" | grep -q .; then
-                    echo "error: stable Linux rpm contains a non-canonical member" >&2
-                    return 1
-                fi
-                package_listing="${package_listing#/}"
-                package_listing="${package_listing//$'\n/'/$'\n'}"
+                package_listing="$(normalize_rpm_listing <<<"$package_listing")" || return 1
                 ;;
             apk)
                 package_path="$apk"
