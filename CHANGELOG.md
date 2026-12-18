@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.73.34](https://github.com/d0ugal/graith/compare/v0.73.33...v0.73.34) (2026-12-18)
+
+
+### Bug Fixes
+
+* **release:** accept canonical relative RPM members ([44c83dc](https://github.com/d0ugal/graith/commit/44c83dc1cfb992a66ad9f8cbaf2687b52d85998e))
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#3006](https://github.com/d0ugal/graith/issues/3006)) ([df44b45](https://github.com/d0ugal/graith/commit/df44b45070f5e1d4a739cc3fc2ebd675b8d4b47f))
+* **deps:** update renovate/renovate docker tag to v45.43.1 ([#2999](https://github.com/d0ugal/graith/issues/2999)) ([c6b590b](https://github.com/d0ugal/graith/commit/c6b590b15478a868c3544ac91dc181fc340f2158))
+
 ## [0.73.33](https://github.com/d0ugal/graith/compare/v0.73.32...v0.73.33) (2026-12-18)
 
 
