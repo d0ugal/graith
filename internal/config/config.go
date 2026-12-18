@@ -4066,10 +4066,34 @@ func (a Agent) ModelFor(requested string) string {
 	return a.DefaultModel
 }
 
+// SupportsModelOption reports whether the agent has an option_args template for
+// passing a session model to the provider.
+func (a Agent) SupportsModelOption(vars TemplateVars) bool {
+	lookup := vars.toMap()
+
+	for _, option := range a.OptionArgs {
+		if !option.enabled(lookup) {
+			continue
+		}
+
+		for _, arg := range option.Args {
+			if strings.Contains(arg, "{model}") {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // RequiresExplicitModel reports whether new sessions must supply a model in
 // their creation input. It deliberately does not consider DefaultModel.
 func (a Agent) RequiresExplicitModel() bool {
 	return a.RequireExplicitModel != nil && *a.RequireExplicitModel
+}
+
+func (o AgentOptionArg) enabled(lookup map[string]string) bool {
+	return o.When == "" || lookup[o.When] != ""
 }
 
 // AgentOptionArg is one conditional argv group for an agent (see Agent.OptionArgs).
@@ -4283,7 +4307,7 @@ func (a Agent) OptionArgsFor(vars TemplateVars) ([]string, error) {
 	var out []string
 
 	for _, opt := range a.OptionArgs {
-		if opt.When != "" && lookup[opt.When] == "" {
+		if !opt.enabled(lookup) {
 			continue
 		}
 

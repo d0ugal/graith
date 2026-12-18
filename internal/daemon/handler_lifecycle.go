@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"time"
@@ -141,6 +142,10 @@ func authorizeUpdate(sm *SessionManager, auth authContext, u protocol.UpdateMsg)
 	sm.mu.RLock()
 	defer sm.mu.RUnlock()
 
+	return authorizeUpdateLocked(sm, auth, u)
+}
+
+func authorizeUpdateLocked(sm *SessionManager, auth authContext, u protocol.UpdateMsg) error {
 	if u.Orphan && u.ParentID != nil {
 		return errors.New("orphan cannot be combined with parent_id")
 	}
@@ -172,15 +177,9 @@ func authorizeUpdate(sm *SessionManager, auth authContext, u protocol.UpdateMsg)
 
 // handleUpdate changes session metadata, guarding a reparent so a session can't
 // manufacture a descendant relationship to bypass the auth model.
-func handleUpdate(sm *SessionManager, auth authContext, send func(string, any), msg protocol.Envelope) {
+func handleUpdate(ctx context.Context, sm *SessionManager, auth authContext, send func(string, any), msg protocol.Envelope) {
 	u, ok := decodePayload[protocol.UpdateMsg](msg, send, "invalid update message")
 	if !ok {
-		return
-	}
-
-	if authErr := authorizeUpdate(sm, auth, u); authErr != nil {
-		send("error", protocol.ErrorMsg{Message: authErr.Error()})
-
 		return
 	}
 
@@ -195,14 +194,15 @@ func handleUpdate(sm *SessionManager, auth authContext, send func(string, any), 
 		expectedParentID = &parent
 	}
 
-	updated, err := sm.UpdateMetadata(u.SessionID, SessionUpdate{
+	updated, err := sm.updateMetadata(ctx, u.SessionID, SessionUpdate{
 		Name:             u.Name,
+		Model:            u.Model,
 		ParentID:         parentID,
 		ExpectedParentID: expectedParentID,
 		Starred:          u.Starred,
 		AddLabels:        u.AddLabels,
 		RemoveLabels:     u.RemoveLabels,
-	})
+	}, func() error { return authorizeUpdateLocked(sm, auth, u) })
 	if err != nil {
 		message := err.Error()
 		if u.Orphan && errors.Is(err, errParentChangedSinceAuthorization) {
@@ -214,6 +214,7 @@ func handleUpdate(sm *SessionManager, auth authContext, send func(string, any), 
 		send("updated", protocol.UpdateResultMsg{
 			SessionID: updated.ID,
 			Name:      updated.Name,
+			Model:     &updated.Model,
 			ParentID:  updated.ParentID,
 			Starred:   updated.Starred,
 			Labels:    append([]string{}, updated.Labels...),

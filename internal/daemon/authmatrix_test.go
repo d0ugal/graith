@@ -82,6 +82,8 @@ func TestRemoteAllowed(t *testing.T) {
 		{"guest can screen_snapshot", roleRemoteGuest, "screen_snapshot", true},
 		{"guest cannot attach", roleRemoteGuest, "attach", false},
 		{"guest cannot create", roleRemoteGuest, "create", false},
+		{"guest cannot update model", roleRemoteGuest, "update_with_model", false},
+		{"human can update model", roleRemoteHuman, "update_with_model", true},
 		{"guest cannot msg_pub", roleRemoteGuest, "msg_pub", false},
 		{"guest cannot scenario_stop", roleRemoteGuest, "scenario_stop", false},
 		{"guest cannot upgrade", roleRemoteGuest, "upgrade", false},

@@ -14,6 +14,7 @@ import (
 
 type updateOptions struct {
 	name         *string
+	model        *string
 	parent       *string
 	orphan       bool
 	starred      *bool
@@ -24,11 +25,12 @@ type updateOptions struct {
 var updateCmd = &cobra.Command{
 	Use:               "update <name-or-id>",
 	Short:             "Update session properties",
-	Long:              "Update session properties such as name, parent, and starred state. Use --orphan from a direct parent session to clear that parent safely.",
+	Long:              "Update session properties such as name, parent, starred state, and model for the next launch. Use --orphan from a direct parent session to clear that parent safely.",
 	Args:              cobra.ExactArgs(1),
 	ValidArgsFunction: completeSessionNames,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		nameFlag, _ := cmd.Flags().GetString("name")
+		modelFlag, _ := cmd.Flags().GetString("model")
 		parentFlag, _ := cmd.Flags().GetString("parent")
 		orphanFlag, _ := cmd.Flags().GetBool("orphan")
 		starredFlag, _ := cmd.Flags().GetBool("starred")
@@ -38,6 +40,10 @@ var updateCmd = &cobra.Command{
 
 		if cmd.Flags().Changed("name") {
 			opts.name = &nameFlag
+		}
+
+		if cmd.Flags().Changed("model") {
+			opts.model = &modelFlag
 		}
 
 		if cmd.Flags().Changed("parent") {
@@ -77,8 +83,8 @@ var updateCmd = &cobra.Command{
 }
 
 func validateUpdateOptions(opts updateOptions) error {
-	if opts.name == nil && opts.parent == nil && !opts.orphan && opts.starred == nil && opts.addLabels == nil && opts.removeLabels == nil {
-		return errors.New("at least one of --name, --parent, --orphan, --starred, --add-label, or --remove-label must be specified")
+	if opts.name == nil && opts.model == nil && opts.parent == nil && !opts.orphan && opts.starred == nil && opts.addLabels == nil && opts.removeLabels == nil {
+		return errors.New("at least one of --name, --model, --parent, --orphan, --starred, --add-label, or --remove-label must be specified")
 	}
 
 	if opts.parent != nil && opts.orphan {
@@ -123,6 +129,7 @@ func runUpdate(c controlConn, nameOrID string, opts updateOptions) error {
 	msg := protocol.UpdateMsg{
 		SessionID:    session.ID,
 		Name:         opts.name,
+		Model:        opts.model,
 		Orphan:       opts.orphan,
 		Starred:      opts.starred,
 		AddLabels:    opts.addLabels,
@@ -142,7 +149,13 @@ func runUpdate(c controlConn, nameOrID string, opts updateOptions) error {
 		}
 	}
 
-	if err := c.SendControl("update", msg); err != nil {
+	messageType := "update"
+	if opts.model != nil {
+		// Older daemons reject this request before applying any other fields.
+		messageType = "update_with_model"
+	}
+
+	if err := c.SendControl(messageType, msg); err != nil {
 		return err
 	}
 
@@ -152,7 +165,12 @@ func runUpdate(c controlConn, nameOrID string, opts updateOptions) error {
 	}
 
 	if resp.Type == "error" {
-		return fmt.Errorf("%s", errorMessage(resp))
+		message := errorMessage(resp)
+		if opts.model != nil && message == "unsupported control message: "+messageType {
+			return errors.New("daemon does not support model updates; upgrade or restart the daemon and retry")
+		}
+
+		return errors.New(message)
 	}
 
 	if resp.Type != "updated" {
@@ -164,12 +182,24 @@ func runUpdate(c controlConn, nameOrID string, opts updateOptions) error {
 		return fmt.Errorf("decoding update response: %w", err)
 	}
 
+	if opts.model != nil && result.Model == nil {
+		return errors.New("daemon did not confirm the model update; upgrade or restart the daemon and retry")
+	}
+
 	if jsonOutput {
 		return out.JSON(result)
 	}
 
 	if opts.name != nil {
 		out.Printf("Name: %s\n", result.Name)
+	}
+
+	if opts.model != nil {
+		if *result.Model == "" {
+			out.Printf("Model: default (next launch)\n")
+		} else {
+			out.Printf("Model: %s (next launch)\n", *result.Model)
+		}
 	}
 
 	if opts.parent != nil || opts.orphan {
@@ -250,6 +280,7 @@ func resolveUpdatableSessionInfo(c controlConn, nameOrID string) (*protocol.Sess
 // registerUpdateCmd registers this command on rootCmd. Called from registerCommands.
 func registerUpdateCmd() {
 	updateCmd.Flags().String("name", "", "new session name")
+	updateCmd.Flags().String("model", "", "model for the next launch (empty string to use the default)")
 	updateCmd.Flags().String("parent", "", "new parent session (empty string to orphan explicitly)")
 	updateCmd.Flags().Bool("orphan", false, "clear parent only when caller is the session's direct parent")
 	updateCmd.Flags().Bool("starred", false, "set whether the session is starred (bare flag means true)")

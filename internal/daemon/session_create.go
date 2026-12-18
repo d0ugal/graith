@@ -104,7 +104,7 @@ func (sm *SessionManager) Create(opts CreateOpts) (result SessionState, returnEr
 	model = agent.ModelFor(model)
 
 	if !skipModelValidation {
-		if err := validateModel(agent, model); err != nil {
+		if err := validateModel(spanCtx, agent, model); err != nil {
 			return SessionState{}, err
 		}
 	}
@@ -118,10 +118,8 @@ func (sm *SessionManager) Create(opts CreateOpts) (result SessionState, returnEr
 	}
 
 	if agentName == "codex" && !skipModelValidation {
-		if catalog, ok := sm.codexModelCatalog(preLockCfg, agentName, agent); ok {
-			if err := validateCodexOptionsWithEnv(catalog, model, codexOpts, agent.Env); err != nil {
-				return SessionState{}, err
-			}
+		if err := sm.validateCodexLaunchOptions(spanCtx, preLockCfg, agent, model, codexOpts); err != nil {
+			return SessionState{}, err
 		}
 	}
 

@@ -3,6 +3,7 @@ package daemon
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -331,25 +332,28 @@ func TestUpdateMetadataRejectsExpectedParentMismatchWithoutMutation(t *testing.T
 func TestUpdateMetadataSaveFailureRollsBackEveryField(t *testing.T) {
 	sm := newTestSessionManager(t)
 	putSession(sm, &SessionState{
-		ID: "canny-id", Name: "auld", ParentID: "ben", Status: StatusStopped,
+		ID: "canny-id", Name: "auld", Agent: "braw", Model: "auld", ParentID: "ben", Status: StatusStopped,
 		Labels: []string{"release"}, Starred: false,
 	})
 	putSession(sm, &SessionState{ID: "ben", Name: "ben", Status: StatusStopped})
 
+	sm.cfg.Agents["braw"] = config.Agent{OptionArgs: []config.AgentOptionArg{{When: "model", Args: []string{"--model", "{model}"}}}}
 	name := "bonnie"
+	model := "canny"
 	parent := ""
 	starred := true
-	sm.saveStateFault = func() error { return errors.New("dreich disk") }
+	saveErr := errors.New("dreich disk")
+	sm.saveStateFault = func() error { return saveErr }
 
 	_, err := sm.UpdateMetadata("canny-id", SessionUpdate{
-		Name: &name, ParentID: &parent, Starred: &starred, AddLabels: []string{"urgent"},
+		Name: &name, Model: &model, ParentID: &parent, Starred: &starred, AddLabels: []string{"urgent"},
 	})
-	if err == nil {
-		t.Fatal("expected save failure")
+	if !errors.Is(err, saveErr) {
+		t.Fatalf("update returned %v, want save failure", err)
 	}
 
 	got, _ := sm.Get("canny-id")
-	if got.Name != "auld" || got.ParentID != "ben" || got.Starred || !reflect.DeepEqual(got.Labels, []string{"release"}) {
+	if got.Name != "auld" || got.Model != "auld" || got.ParentID != "ben" || got.Starred || !reflect.DeepEqual(got.Labels, []string{"release"}) {
 		t.Fatalf("in-memory state survived failed save: %+v", got)
 	}
 }
@@ -435,5 +439,26 @@ func TestLabelsSurviveSoftDeleteAndRestore(t *testing.T) {
 
 	if !reflect.DeepEqual(restored.Labels, deleted.Labels) {
 		t.Fatalf("restored labels = %#v, want %#v", restored.Labels, deleted.Labels)
+	}
+}
+
+func TestUpdateModelDuringLaunch(t *testing.T) {
+	sm := newTestSessionManager(t)
+	sm.cfg.Agents["braw"] = config.Agent{OptionArgs: []config.AgentOptionArg{{When: "model", Args: []string{"--model", "{model}"}}}}
+	putSession(sm, &SessionState{ID: "canny", Agent: "braw", Model: "auld", Status: StatusStopped})
+
+	unlock := sm.lockSessionLaunch("canny")
+	defer unlock()
+
+	model := "bonnie"
+
+	_, err := sm.UpdateMetadata("canny", SessionUpdate{Model: &model})
+	if err == nil || !strings.Contains(err.Error(), "launch operation in progress") {
+		t.Fatalf("update returned %v, want launch in progress", err)
+	}
+
+	got, _ := sm.Get("canny")
+	if got.Model != "auld" {
+		t.Fatalf("model = %q, want auld", got.Model)
 	}
 }

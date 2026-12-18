@@ -316,6 +316,7 @@ type GCResultMsg struct {
 type UpdateMsg struct {
 	SessionID    string   `json:"session_id"`
 	Name         *string  `json:"name,omitempty"`
+	Model        *string  `json:"model,omitempty"`
 	ParentID     *string  `json:"parent_id,omitempty"`
 	Orphan       bool     `json:"orphan,omitempty"`
 	Starred      *bool    `json:"starred,omitempty"`
@@ -329,6 +330,7 @@ type UpdateMsg struct {
 type UpdateResultMsg struct {
 	SessionID string   `json:"session_id"`
 	Name      string   `json:"name"`
+	Model     *string  `json:"model,omitempty"`
 	ParentID  string   `json:"parent_id"`
 	Starred   bool     `json:"starred"`
 	Labels    []string `json:"labels"`

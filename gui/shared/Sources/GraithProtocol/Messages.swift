@@ -188,6 +188,7 @@ public struct SessionScopeMsg: Codable, Sendable {
 public struct UpdateMsg: Codable, Sendable {
     public var sessionID: String
     public var name: String?
+    public var model: String?
     public var parentID: String?
     public var orphan: Bool?
     public var starred: Bool?
@@ -195,9 +196,10 @@ public struct UpdateMsg: Codable, Sendable {
     public var removeLabels: [String]?
     public init(sessionID: String, name: String? = nil, parentID: String? = nil,
                 orphan: Bool? = nil, starred: Bool? = nil,
-                addLabels: [String]? = nil, removeLabels: [String]? = nil) {
+                addLabels: [String]? = nil, removeLabels: [String]? = nil, model: String? = nil) {
         self.sessionID = sessionID
         self.name = name
+        self.model = model
         self.parentID = parentID
         self.orphan = orphan
         self.starred = starred
@@ -207,6 +209,7 @@ public struct UpdateMsg: Codable, Sendable {
     enum CodingKeys: String, CodingKey {
         case sessionID = "session_id"
         case name
+        case model
         case parentID = "parent_id"
         case orphan
         case starred
@@ -219,12 +222,14 @@ public struct UpdateMsg: Codable, Sendable {
 public struct UpdateResultMsg: Codable, Sendable, Equatable {
     public var sessionID: String
     public var name: String
+    public var model: String?
     public var parentID: String
     public var starred: Bool
     public var labels: [String]
-    public init(sessionID: String, name: String, parentID: String, starred: Bool, labels: [String] = []) {
+    public init(sessionID: String, name: String, parentID: String, starred: Bool, labels: [String] = [], model: String? = nil) {
         self.sessionID = sessionID
         self.name = name
+        self.model = model
         self.parentID = parentID
         self.starred = starred
         self.labels = labels
@@ -232,6 +237,7 @@ public struct UpdateResultMsg: Codable, Sendable, Equatable {
     enum CodingKeys: String, CodingKey {
         case sessionID = "session_id"
         case name
+        case model
         case parentID = "parent_id"
         case starred
         case labels

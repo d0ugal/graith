@@ -391,3 +391,75 @@ func newCodexRecorderManager(t *testing.T, repoDir string) (*SessionManager, str
 
 	return sm, recordPath
 }
+
+func TestCodexUpdatedModelOnNextLaunch(t *testing.T) {
+	repoDir := initTempGitRepo(t)
+	sm, recordPath := newCodexRecorderManager(t, repoDir)
+	agent := sm.cfg.Agents["codex"]
+	agent.Args = append(agent.Args, "braw-recorder")
+	sm.cfg.Agents["codex"] = agent
+
+	created, err := sm.Create(CreateOpts{Name: "braw", AgentName: "codex", RepoPath: repoDir, BaseBranch: "main", Rows: 24, Cols: 80})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { stopAndClosePTY(sm, created.ID) })
+	waitForRecordedArgv(t, recordPath, "braw-recorder")
+
+	if created.Model != "" {
+		t.Fatalf("initial model = %q, want an unset model", created.Model)
+	}
+
+	model := "gpt-5.6-sol"
+
+	updated, err := sm.UpdateMetadata(created.ID, SessionUpdate{Model: &model})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if updated.Model != model || updated.Status != StatusRunning || updated.PID != created.PID || updated.LaunchGeneration != created.LaunchGeneration {
+		t.Fatalf("update changed the live launch or lost the model: %+v", updated)
+	}
+
+	for _, arg := range waitForRecordedArgv(t, recordPath, "braw-recorder") {
+		if arg == "--model" {
+			t.Fatal("running process was launched with a model flag after update")
+		}
+	}
+
+	for _, launch := range []struct {
+		name string
+		run  func(string, uint16, uint16) (SessionState, error)
+	}{
+		{name: "restart", run: sm.Restart},
+		{name: "resume", run: sm.Resume},
+	} {
+		t.Run(launch.name, func(t *testing.T) {
+			if err := sm.Stop(created.ID); err != nil {
+				t.Fatal(err)
+			}
+
+			waitForStatus(t, sm, created.ID, StatusStopped)
+
+			persisted, err := LoadState(sm.paths.StateFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := persisted.Sessions[created.ID].Model; got != model {
+				t.Fatalf("model on disk = %q, want %q", got, model)
+			}
+
+			if err := os.Remove(recordPath); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := launch.run(created.ID, 24, 80); err != nil {
+				t.Fatal(err)
+			}
+
+			assertModelArgOccursOnce(t, waitForRecordedArgv(t, recordPath, model), model)
+		})
+	}
+}
