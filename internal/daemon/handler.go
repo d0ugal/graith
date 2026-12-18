@@ -710,7 +710,9 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 					"stopped", "stopped", sm.StopWithChildren, sm.Stop)
 
 			case "update":
-				handleUpdate(sm, auth, sendControl, msg)
+				handleUpdate(ctx, sm, auth, sendControl, msg)
+			case "update_with_model":
+				handleUpdate(ctx, sm, auth, sendControl, msg)
 
 			case "set_status":
 				handleSetStatus(sm, auth, sendControl, msg)

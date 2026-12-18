@@ -32,7 +32,7 @@ type codexCatalog struct {
 // codexModelCatalog obtains the catalog through the same configured provider
 // info runner and cache used by `gr agent info`. This keeps sandboxing, command
 // execution, timeouts, and refresh semantics in one place.
-func (sm *SessionManager) codexModelCatalog(cfg *config.Config, agentName string, agent config.Agent) (codexCatalog, bool) {
+func (sm *SessionManager) codexModelCatalog(ctx context.Context, cfg *config.Config, agentName string, agent config.Agent) (codexCatalog, bool) {
 	info, exists, err := agent.Info.Command("model_catalog")
 	if err != nil || !exists {
 		return codexCatalog{}, false
@@ -41,7 +41,7 @@ func (sm *SessionManager) codexModelCatalog(cfg *config.Config, agentName string
 	defaultTTL := cfg.AgentInfo.CacheTTLDuration()
 	globalDisabled := strings.TrimSpace(cfg.AgentInfo.CacheTTL) != "" && defaultTTL == 0
 
-	result, err := sm.agentInfoResult(context.Background(), cfg, agentName, agent, "model_catalog", info, defaultTTL, globalDisabled, protocol.AgentInfoMsg{})
+	result, err := sm.agentInfoResult(ctx, cfg, agentName, agent, "model_catalog", info, defaultTTL, globalDisabled, protocol.AgentInfoMsg{})
 	if err != nil || result.Error != "" || result.ExitCode != 0 {
 		return codexCatalog{}, false
 	}
@@ -52,6 +52,14 @@ func (sm *SessionManager) codexModelCatalog(cfg *config.Config, agentName string
 	}
 
 	return catalog, true
+}
+
+func (sm *SessionManager) validateCodexLaunchOptions(ctx context.Context, cfg *config.Config, agent config.Agent, model string, options config.CodexOptions) error {
+	if catalog, ok := sm.codexModelCatalog(ctx, cfg, "codex", agent); ok {
+		return validateCodexOptionsWithEnv(catalog, model, options, agent.Env)
+	}
+
+	return nil
 }
 
 func validateCodexOptions(catalog codexCatalog, model string, options config.CodexOptions) error {
@@ -183,7 +191,7 @@ func codexTierAllowed(value string, valid []string) bool {
 	return false
 }
 
-func validateModel(agent config.Agent, model string) error {
+func validateModel(ctx context.Context, agent config.Agent, model string) error {
 	if model == "" || agent.ValidateModel == "" {
 		return nil
 	}
@@ -198,7 +206,7 @@ func validateModel(agent config.Agent, model string) error {
 		return fmt.Errorf("validate model: cannot resolve %q: %w", parts[0], lookErr)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, bin, parts[1:]...)

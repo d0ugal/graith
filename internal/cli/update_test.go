@@ -387,3 +387,47 @@ func TestUpdateStarredFlagAndRemovedCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestRunUpdateModel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		model      string
+		oldDaemon  bool
+		wantOutput string
+	}{
+		"explicit model": {model: "braw", wantOutput: "Model: braw (next launch)\n"},
+		"clear model":    {wantOutput: "Model: default (next launch)\n"},
+		"old daemon":     {model: "braw", oldDaemon: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			buf := captureUpdateOutput(t, false)
+
+			reply := okResp(payloadEnv("updated", protocol.UpdateResultMsg{SessionID: "canny", Model: &tc.model}))
+			if tc.oldDaemon {
+				reply = okResp(payloadEnv("error", protocol.ErrorMsg{Message: "unsupported control message: update_with_model"}))
+			}
+
+			c := &scriptedConn{responses: []scriptedResp{
+				okResp(payloadEnv("session_list", protocol.SessionListMsg{Sessions: []protocol.SessionInfo{{ID: "canny"}}})),
+				reply,
+			}}
+
+			err := runUpdate(c, "canny", updateOptions{model: &tc.model})
+			if tc.oldDaemon {
+				if c.sends[1].Type != "update_with_model" || err == nil || !strings.Contains(err.Error(), "daemon does not support model updates") {
+					t.Fatalf("runUpdate returned %v, want daemon compatibility error", err)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			msg := c.sends[1].Payload.(protocol.UpdateMsg)
+			if msg.Model == nil || *msg.Model != tc.model || buf.String() != tc.wantOutput {
+				t.Fatalf("update sent %+v and printed %q", msg, buf.String())
+			}
+		})
+	}
+}

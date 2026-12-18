@@ -276,7 +276,13 @@ func (sm *SessionManager) lockSessionLaunch(sessionID string) func() {
 }
 
 func (sm *SessionManager) lockSessionLaunchContext(ctx context.Context, sessionID string) (func(), error) {
+	return sm.sessionLaunchGate(sessionID).lock(ctx)
+}
+
+func (sm *SessionManager) sessionLaunchGate(sessionID string) *lifecycleGate {
 	sm.sessionLaunchLocksMu.Lock()
+	defer sm.sessionLaunchLocksMu.Unlock()
+
 	if sm.sessionLaunchLocks == nil {
 		sm.sessionLaunchLocks = make(map[string]*lifecycleGate)
 	}
@@ -286,9 +292,8 @@ func (sm *SessionManager) lockSessionLaunchContext(ctx context.Context, sessionI
 		gate = newLifecycleGate()
 		sm.sessionLaunchLocks[sessionID] = gate
 	}
-	sm.sessionLaunchLocksMu.Unlock()
 
-	return gate.lock(ctx)
+	return gate
 }
 
 func (sm *SessionManager) scenarioIDByName(name string) (string, bool) {

@@ -658,6 +658,10 @@ func codexOptsFromMsg(opts *protocol.CodexOptions) config.CodexOptions {
 // invocation and on the `resume`/`fork` subcommands, so appending them after the
 // existing args is valid (issue #1236).
 func optionArgs(agent config.Agent, vars config.TemplateVars, opts *config.CodexOptions) ([]string, error) {
+	return agent.OptionArgsFor(withCodexOptionVars(vars, opts))
+}
+
+func withCodexOptionVars(vars config.TemplateVars, opts *config.CodexOptions) config.TemplateVars {
 	if opts != nil {
 		vars.Profile = opts.Profile
 		vars.ReasoningEffort = opts.ReasoningEffort
@@ -665,7 +669,7 @@ func optionArgs(agent config.Agent, vars config.TemplateVars, opts *config.Codex
 		vars.WebSearch = opts.WebSearch
 	}
 
-	return agent.OptionArgsFor(vars)
+	return vars
 }
 
 // resumeIncludeSet picks the includes a resuming session should re-grant (both

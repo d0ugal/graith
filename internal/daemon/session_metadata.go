@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/d0ugal/graith/internal/config"
 	"github.com/d0ugal/graith/internal/dependencyhealth"
 	"github.com/d0ugal/graith/internal/protocol"
 	grpty "github.com/d0ugal/graith/internal/pty"
@@ -91,6 +92,7 @@ func (sm *SessionManager) ClearSummary(sessionID string) error {
 // stale client never replaces another client's complete set.
 type SessionUpdate struct {
 	Name     *string
+	Model    *string
 	ParentID *string
 	// ExpectedParentID requires the current parent to match while sm.mu is held.
 	// This binds safe orphan authorization to the parent edge being cleared.
@@ -109,28 +111,68 @@ func (sm *SessionManager) Update(id string, name *string, parentID *string, star
 // session metadata fields. A failed save restores the complete in-memory
 // snapshot, so callers never observe a mutation that exists only in RAM.
 func (sm *SessionManager) UpdateMetadata(id string, update SessionUpdate) (SessionState, error) {
+	return sm.updateMetadata(context.Background(), id, update, nil)
+}
+
+// authorize, when supplied, runs under the manager lock before validation and
+// again before commit if model validation released the lock.
+func (sm *SessionManager) updateMetadata(ctx context.Context, id string, update SessionUpdate, authorize func() error) (SessionState, error) {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 
-	s, ok := sm.state.Sessions[id]
-	if !ok {
-		return SessionState{}, fmt.Errorf("session %q not found", id)
+	s, err := sm.updatableSessionLocked(id, authorize)
+	if err != nil {
+		return SessionState{}, err
 	}
 
-	if IsSystemSession(s) {
-		return SessionState{}, fmt.Errorf("cannot update system session %q", s.Name)
-	}
+	if update.Model != nil {
+		if s.Status == StatusCreating {
+			return SessionState{}, fmt.Errorf("session %q is launching; retry the model update after launch completes", s.Name)
+		}
 
-	if s.Status == StatusDeleting {
-		return SessionState{}, fmt.Errorf("session %q is being deleted", id)
-	}
+		cfg := sm.cfg
+		agentName := s.Agent
+		codex := s.Codex
+		options := cloneCodexOptions(codex)
+		vars := withCodexOptionVars(config.TemplateVars{
+			Username:       "user", // launch always supplies a nonempty username
+			AgentSessionID: s.AgentSessionID,
+			SessionName:    s.Name,
+			SessionID:      s.ID,
+			WorktreePath:   s.WorktreePath,
+			Model:          *update.Model,
+		}, options)
+		sm.mu.Unlock()
 
-	if s.IsSoftDeleted() {
-		return SessionState{}, errSoftDeleted(s.Name)
-	}
+		err := sm.validateModelUpdate(ctx, cfg, agentName, vars, options)
+		sm.mu.Lock()
 
-	if sm.subtreeDeleteActiveLocked(id) {
-		return SessionState{}, fmt.Errorf("session %q is undergoing subtree deletion", id)
+		if err != nil {
+			return SessionState{}, err
+		}
+
+		if err := ctx.Err(); err != nil {
+			return SessionState{}, err
+		}
+
+		// A launch may have started during validation. Reserve the gate without
+		// waiting so launch rollback cannot overwrite the model we commit.
+		gate := sm.sessionLaunchGate(id)
+		select {
+		case gate.token <- struct{}{}:
+			defer func() { <-gate.token }()
+		default:
+			return SessionState{}, fmt.Errorf("session %q has a launch operation in progress; retry the model update after it completes", id)
+		}
+
+		s, err = sm.updatableSessionLocked(id, authorize)
+		if err != nil {
+			return SessionState{}, err
+		}
+
+		if sm.cfg != cfg || s.Agent != agentName || s.Codex != codex || s.Status == StatusCreating {
+			return SessionState{}, fmt.Errorf("session %q or its agent configuration changed during model validation; retry the update", s.Name)
+		}
 	}
 
 	if update.Name != nil {
@@ -200,6 +242,10 @@ func (sm *SessionManager) UpdateMetadata(id string, update SessionUpdate) (Sessi
 		s.Name = *update.Name
 	}
 
+	if update.Model != nil {
+		s.Model = *update.Model
+	}
+
 	s.ParentID = newParentValue
 	if update.ParentID != nil {
 		sm.handleReparentedEventFollowRuleLocked(id, newParentValue)
@@ -226,6 +272,79 @@ func (sm *SessionManager) UpdateMetadata(id string, update SessionUpdate) (Sessi
 	}
 
 	return cloneSessionState(s), nil
+}
+
+func (sm *SessionManager) updatableSessionLocked(id string, authorize func() error) (*SessionState, error) {
+	if authorize != nil {
+		if err := authorize(); err != nil {
+			return nil, err
+		}
+	}
+
+	s, ok := sm.state.Sessions[id]
+	if !ok {
+		return nil, fmt.Errorf("session %q not found", id)
+	}
+
+	if IsSystemSession(s) {
+		return nil, fmt.Errorf("cannot update system session %q", s.Name)
+	}
+
+	if s.Status == StatusDeleting {
+		return nil, fmt.Errorf("session %q is being deleted", id)
+	}
+
+	if s.IsSoftDeleted() {
+		return nil, errSoftDeleted(s.Name)
+	}
+
+	if sm.subtreeDeleteActiveLocked(id) {
+		return nil, fmt.Errorf("session %q is undergoing subtree deletion", id)
+	}
+
+	return s, nil
+}
+
+func (sm *SessionManager) validateModelUpdate(ctx context.Context, cfg *config.Config, agentName string, vars config.TemplateVars, options *config.CodexOptions) error {
+	agent, ok := cfg.Agents[agentName]
+	if !ok {
+		return fmt.Errorf("agent %q is missing from the daemon configuration; restore its configuration before updating the model", agentName)
+	}
+
+	if vars.Model == "" && agent.RequiresExplicitModel() {
+		return fmt.Errorf("agent %q requires an explicit model; pass --model <id>", agentName)
+	}
+
+	model := agent.ModelFor(vars.Model)
+	vars.Model = model
+
+	if model == "" {
+		if agent.SupportsModelOption(vars) {
+			return fmt.Errorf("agent %q passes an empty model; gate its model option_args with when = \"model\" or supply a model", agentName)
+		}
+
+		// Check whether a nonempty model would activate a model argument.
+		vars.Model = "{model}"
+	}
+
+	if !agent.SupportsModelOption(vars) {
+		return fmt.Errorf("agent %q does not support model updates for this session; configure agents.%s.option_args to pass {model}", agentName, agentName)
+	}
+
+	if err := validateModel(ctx, agent, model); err != nil {
+		return fmt.Errorf("agent %q: %w", agentName, err)
+	}
+
+	if agentName == "codex" {
+		var codexOpts config.CodexOptions
+		if options != nil {
+			codexOpts = *options
+		}
+
+		return sm.validateCodexLaunchOptions(ctx, cfg, agent, model, codexOpts)
+	}
+
+	return nil
 }
 
 // List returns copies of all known session states.

@@ -4206,6 +4206,7 @@ func TestNullPayloadRejected(t *testing.T) {
 		{"delete", "invalid delete message"},
 		{"stop", "invalid stop message"},
 		{"update", "invalid update message"},
+		{"update_with_model", "invalid update message"},
 		{"resume", "invalid resume message"},
 		{"logs", "invalid logs message"},
 		{"type", "invalid type message"},
@@ -6005,5 +6006,99 @@ func TestCoverExitDescriptionSignalPrecedence(t *testing.T) {
 
 	if got != "killed by signal SIGTERM" {
 		t.Errorf("describeSessionExit precedence = %q, want signal to win", got)
+	}
+}
+
+func TestUpdateSessionModel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		agent   string
+		model   string
+		wantErr string
+		gate    *string
+		denied  bool
+	}{
+		"unrelated session":                        {agent: "codex", model: "braw", denied: true, wantErr: "not authorized"},
+		"explicit selection":                       {agent: "codex", model: "braw"},
+		"clear selection":                          {agent: "codex"},
+		"invalid selection":                        {agent: "codex", model: "dreich", wantErr: "invalid model \"dreich\"; valid models:"},
+		"unsupported agent":                        {agent: "claude", model: "braw", wantErr: "agents.claude.option_args"},
+		"inactive model group":                     {agent: "codex", model: "braw", gate: new("profile"), wantErr: "does not support model updates for this session"},
+		"unconditional group with empty selection": {agent: "codex", gate: new(""), wantErr: "passes an empty model"},
+		"missing agent":                            {agent: "bothy", model: "braw", wantErr: "missing from the daemon configuration"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := config.Default()
+			validator := writeScript(t, "#!/bin/sh\necho 'braw - Braw model'\n")
+
+			agent := cfg.Agents["codex"]
+			agent.ValidateModel = validator
+			agent.Info = nil
+
+			if tc.gate != nil {
+				agent.OptionArgs = []config.AgentOptionArg{{When: *tc.gate, Args: []string{"--model", "{model}"}}}
+			}
+
+			cfg.Agents["codex"] = agent
+			h := newTestHarness(t)
+			h.sm.mu.Lock()
+			h.sm.cfg = cfg
+			h.sm.mu.Unlock()
+			putSession(h.sm, &SessionState{ID: "canny", Name: "canny", Agent: tc.agent, Model: "auld", Status: StatusStopped})
+
+			newName := "bonnie"
+			request := protocol.UpdateMsg{SessionID: "canny", Name: &newName, Model: &tc.model}
+
+			if tc.denied {
+				h.addAuthenticatedSession(t, "thrawn", "thrawn", "tok-thrawn")
+				h.sendControlWithToken(t, "update_with_model", request, "tok-thrawn")
+			} else {
+				h.sendControl(t, "update_with_model", request)
+			}
+
+			if tc.wantErr != "" {
+				env := h.expectType(t, "error")
+
+				var reply protocol.ErrorMsg
+				if err := protocol.DecodePayload(env, &reply); err != nil {
+					t.Fatal(err)
+				}
+
+				if !strings.Contains(reply.Message, tc.wantErr) {
+					t.Fatalf("error = %q, want %q", reply.Message, tc.wantErr)
+				}
+
+				got, _ := h.sm.Get("canny")
+				if got.Name != "canny" || got.Model != "auld" {
+					t.Fatalf("failed update changed session: %+v", got)
+				}
+
+				return
+			}
+
+			env := h.expectType(t, "updated")
+
+			var reply protocol.UpdateResultMsg
+			if err := protocol.DecodePayload(env, &reply); err != nil {
+				t.Fatal(err)
+			}
+
+			if reply.Model == nil || *reply.Model != tc.model || reply.Name != newName {
+				t.Fatalf("unexpected update reply: %+v", reply)
+			}
+
+			h.sendControl(t, "list", struct{}{})
+			env = h.expectType(t, "session_list")
+
+			var list protocol.SessionListMsg
+			if err := protocol.DecodePayload(env, &list); err != nil {
+				t.Fatal(err)
+			}
+
+			if len(list.Sessions) != 1 || list.Sessions[0].Model != tc.model {
+				t.Fatalf("unexpected session list: %+v", list)
+			}
+		})
 	}
 }

@@ -336,6 +336,7 @@ sessions must be restored first.
 | `--parent <name-or-id>` | Set the parent session; pass an empty string to explicitly orphan |
 | `--orphan` | Clear the parent only when the command is run from the session's direct parent |
 | `--starred[=true\|false]` | Set deletion protection and Starred-view membership; a bare flag means true |
+| `--model <id>` | Set the model for the next restart or resume |
 | `--add-label <label>` | Add one label; repeat for multiple additions |
 | `--remove-label <label>` | Remove one label; repeat for multiple removals |
 
@@ -353,9 +354,21 @@ gr update release-watch --add-label urgent --add-label release
 gr update release-watch --remove-label urgent
 ```
 
+Use `gr update <session> --model <id>` to save a model while the session is
+running or stopped. Graith validates the selection using the agent's configured
+model validation and passes it through the agent's `option_args` at the next
+launch. The running agent keeps its current model and process. Agents need an
+`option_args` template that passes `{model}` to support this flag.
+
+Pass `--model=""` to clear the stored selection. The next launch uses the
+agent's `default_model`, or the provider's own default when no model is
+configured. Agents that require an explicit model or pass an empty model
+argument reject an empty selection.
+Use `gr info` inside the session or `gr list --json` to inspect the stored model.
+
 Plain output reports each requested property's resulting value; `--json` and
-agent mode return one object with `session_id`, `name`, `parent_id`, and the
-explicit `starred` boolean plus the complete resulting `labels` array. Label
+agent mode return one object with `session_id`, `name`, `parent_id`, the stored
+`model` (empty when unset), the `starred` boolean, and the complete `labels` array. Label
 additions and removals are applied in the same persisted metadata update as
 name, parent, and starred changes, so concurrent updates do not replace the
 whole label set or lose unrelated fields. Adding an existing label or removing

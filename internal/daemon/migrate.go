@@ -109,7 +109,7 @@ func (sm *SessionManager) Migrate(id, targetAgent, targetModel string, rows, col
 		return SessionState{}, fmt.Errorf("migration from agent %q is not supported (no transcript reader)", srcAgent)
 	}
 
-	if err := validateModel(targetCfg, targetModel); err != nil {
+	if err := validateModel(context.Background(), targetCfg, targetModel); err != nil {
 		return SessionState{}, err
 	}
 

@@ -119,6 +119,9 @@ var remoteMessagePolicy = map[string]remotePolicy{
 	"scenario_resume": remoteHumanRW,
 	"scenario_add":    remoteHumanRW,
 
+	// A distinct request lets older daemons reject the whole metadata update.
+	"update_with_model": remoteHumanRW,
+
 	// Task-list ops (issue #591). Reads and mutations carry item bodies (free text
 	// that may name sensitive work), so like store bodies they are user+session,
 	// never a read-only guest. Claiming is session-initiated (a session grabbing

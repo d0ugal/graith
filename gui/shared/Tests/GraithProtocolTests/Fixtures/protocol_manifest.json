@@ -7357,6 +7357,13 @@
           "optional": true
         },
         {
+          "name": "model",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
+        },
+        {
           "name": "parent_id",
           "type": {
             "kind": "string"
@@ -7417,6 +7424,13 @@
             "kind": "string"
           },
           "optional": false
+        },
+        {
+          "name": "model",
+          "type": {
+            "kind": "string"
+          },
+          "optional": true
         },
         {
           "name": "parent_id",
