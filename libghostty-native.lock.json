@@ -3,7 +3,7 @@
   "goLibghostty": {
     "repository": "https://tangled.org/mitchellh.com/go-libghostty",
     "renovateRef": "main",
-    "commit": "15bfda9e85fbcb04a4fc88a0f96044f449a3ce65",
+    "commit": "cb560b30038f9965470cd7726b39745d3175c80f",
     "version": "v0.0.0-20261014030425-15bfda9e85fb",
     "moduleSum": "h1:91eStTkG5zyJ4k6gbrHc+nXs87SALgqYA6GtGHzbBW0=",
     "testedGhosttyCommit": "81598385d608dda4946093d6d6a234d204a2f225",
@@ -14,7 +14,7 @@
   "ghostty": {
     "repository": "https://github.com/ghostty-org/ghostty.git",
     "renovateRef": "main",
-    "commit": "81598385d608dda4946093d6d6a234d204a2f225",
+    "commit": "5707cac2801a739718724905a9e3851db3083495",
     "version": "1.3.2-dev",
     "headersSHA256": "174473992ced9db6741c4be6093b46214814db08f46365b2ff31944edeb173a8",
     "licenseSHA256": "386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1",
@@ -37,7 +37,7 @@
   },
   "zig": {
     "repository": "https://codeberg.org/ziglang/zig",
-    "version": "0.16.0",
+    "version": "0.17.1",
     "sourceURL": "https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz",
     "sourceSHA256": "43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf",
     "linuxX8664URL": "https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz",
@@ -88,7 +88,7 @@
   },
   "simdutf": {
     "repository": "simdutf/simdutf",
-    "version": "9.0.0",
+    "version": "9.6.0",
     "manifestVersion": "5.2.8",
     "commit": "ca7acbcea967b5dcbab490066e99e3a6e6925539",
     "cppSHA256": "38dc5481dc4b7eef95cea8056b84d940419288100f317ecaff683bd89f163263",
