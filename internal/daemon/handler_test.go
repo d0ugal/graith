@@ -4235,10 +4235,14 @@ func TestNullPayloadRejected(t *testing.T) {
 
 			h.expectType(t, "handshake_ok")
 
-			nullEnvelope, _ := json.Marshal(protocol.Envelope{
+			nullEnvelope, err := json.Marshal(protocol.Envelope{
 				Type:    tt.msgType,
 				Payload: json.RawMessage("null"),
 			})
+			if err != nil {
+				t.Fatalf("marshal null envelope: %v", err)
+			}
+
 			_ = h.writer.WriteFrame(protocol.ChannelControl, nullEnvelope)
 
 			env := h.expectType(t, "error")

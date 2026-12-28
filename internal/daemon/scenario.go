@@ -1555,14 +1555,18 @@ func (sm *SessionManager) buildManifest(
 			repo = repos[j]
 		}
 
+		// sessionIDs holds one ID per msg.Sessions entry, and j ranges over
+		// msg.Sessions, so the index is in range.
+		sessionID := sessionIDs[j] //nolint:gosec // G602: len(sessionIDs) == len(msg.Sessions).
+
 		siblings = append(siblings, scenarioManifestSibling{
 			Name:      s.Name,
-			SessionID: sessionIDs[j],
+			SessionID: sessionID,
 			Mirror:    s.Mirror,
 			ReadOnly:  s.ReadOnly,
 			Role:      s.Role,
 			Repo:      repo,
-			Results:   sm.manifestScenarioResults(scenarioID, msg.Name, sessionIDs[j], s),
+			Results:   sm.manifestScenarioResults(scenarioID, msg.Name, sessionID, s),
 		})
 	}
 
