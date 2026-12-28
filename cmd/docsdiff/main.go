@@ -87,7 +87,6 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	switch len(args) {
 	case 3:
-		//nolint:gosec // G602: len(args) is fixed by this switch case.
 		err := runSingle(args[0], args[1], args[2])
 		if err == nil {
 			return 0
