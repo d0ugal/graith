@@ -392,7 +392,7 @@ jobs:
         # digest before merging. Roll back by restoring the previous version and
         # digest pair; the enforcement tests below exercise the resulting bytes.
         env:
-          SAFEHOUSE_VERSION: "0.12.0"
+          SAFEHOUSE_VERSION: "0.14.0"
           SAFEHOUSE_SHA256: "6298e4c8e8c0668bd2f79d8f8da7f605071c0b1f15328f263304783db6fe2829"
         run: |
           set -euo pipefail
