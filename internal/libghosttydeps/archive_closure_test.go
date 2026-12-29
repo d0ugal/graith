@@ -18,6 +18,13 @@ var baseArchiveMembers = []string{
 	"simdutf.o", "targets.o", "vt.o",
 }
 
+// zig017ArchiveMembers is the base closure audited for Zig 0.17.
+var zig017ArchiveMembers = []string{
+	"abort.o", "base64.o", "codepoint_width.o", "compiler_rt.o",
+	"ghostty-vt-static_zcu.o", "highway_zcu.o", "index_of.o", "per_target.o",
+	"simdutf.o", "targets.o", "utf8_count.o", "vt.o",
+}
+
 // scriptFunction returns one top-level shell function from the native helper
 // so the audited closure is tested through the real script text.
 func scriptFunction(t *testing.T, name string) string {
@@ -48,8 +55,8 @@ func scriptFunction(t *testing.T, name string) string {
 	return text[begin+1 : begin+1+end+3]
 }
 
-// scriptLockLoaders returns the WUFFS_* assignments the script derives from the
-// lock, so lock-driven behaviour is exercised end to end.
+// scriptLockLoaders returns the WUFFS_* and Zig assignments the script derives
+// from the lock, so lock-driven behaviour is exercised end to end.
 func scriptLockLoaders(t *testing.T) string {
 	t.Helper()
 
@@ -63,9 +70,9 @@ func scriptLockLoaders(t *testing.T) string {
 		t.Fatal(err)
 	}
 
-	loaders := regexp.MustCompile(`(?m)^WUFFS_[A-Z0-9_]+=.*$`).FindAllString(string(script), -1)
+	loaders := regexp.MustCompile(`(?m)^(?:WUFFS_[A-Z0-9_]+|REQUIRED_ZIG)=.*$`).FindAllString(string(script), -1)
 	if len(loaders) == 0 {
-		t.Fatal("script does not load Wuffs values from the lock")
+		t.Fatal("script does not load closure values from the lock")
 	}
 
 	return strings.Join(loaders, "\n")
@@ -106,6 +113,7 @@ func lockJSONWithWuffs(t *testing.T, mutate func(map[string]any)) []byte {
 
 	lock := committedLock(t)
 	lock.Wuffs = testWuffsEntry()
+	lock.Zig.Version = "0.16.0"
 
 	data, err := json.Marshal(lock)
 	if err != nil {
@@ -134,6 +142,7 @@ func lockJSONWithoutWuffs(t *testing.T) []byte {
 
 	lock := committedLock(t)
 	lock.Wuffs = nil
+	lock.Zig.Version = "0.16.0"
 
 	data, err := json.Marshal(lock)
 	if err != nil {
@@ -144,7 +153,11 @@ func lockJSONWithoutWuffs(t *testing.T) []byte {
 }
 
 func sortedMembers(extra ...string) string {
-	members := append(append([]string{}, baseArchiveMembers...), extra...)
+	return sortedClosure(baseArchiveMembers, extra...)
+}
+
+func sortedClosure(base []string, extra ...string) string {
+	members := append(append([]string{}, base...), extra...)
 
 	// LC_ALL=C order is plain byte order, matching sort.Strings.
 	sort.Strings(members)
@@ -193,6 +206,51 @@ func TestExpectedArchiveMembersAreLockDriven(t *testing.T) {
 				var exitErr *exec.ExitError
 				if !errors.As(err, &exitErr) || !strings.Contains(string(exitErr.Stderr), test.wantErr) {
 					t.Fatalf("error = %v, want stderr containing %q", err, test.wantErr)
+				}
+
+				if got != "" {
+					t.Fatalf("a failed expectation still printed members: %q", got)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("expected_static_archive_members: %v", err)
+			}
+
+			if got != test.want {
+				t.Fatalf("members:\n%s\nwant:\n%s", got, test.want)
+			}
+		})
+	}
+}
+
+func TestExpectedArchiveMembersFollowZigVersion(t *testing.T) {
+	tests := map[string]struct {
+		zig  string
+		want string
+	}{
+		"0.16 keeps the prefixed objects":        {"0.16.0", sortedMembers("wuffs-v0.4.o")},
+		"0.17 uses the renamed objects":          {"0.17.0", sortedClosure(zig017ArchiveMembers, "wuffs-v0.4.o")},
+		"0.17 patch release shares that closure": {"0.17.1", sortedClosure(zig017ArchiveMembers, "wuffs-v0.4.o")},
+		"unaudited series fails closed":          {"0.18.0", ""},
+		"similar-looking series fails closed":    {"0.170.0", ""},
+		"wildcard version fails closed":          {"*", ""},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := expectedMembersFor(t, lockJSONWithWuffs(t, func(document map[string]any) {
+				document["zig"].(map[string]any)["version"] = test.zig
+			}))
+
+			if test.want == "" {
+				var exitErr *exec.ExitError
+				if !errors.As(err, &exitErr) || !strings.Contains(string(exitErr.Stderr), "no audited archive closure for Zig") {
+					t.Fatalf("error = %v, want an unaudited Zig rejection", err)
 				}
 
 				if got != "" {
