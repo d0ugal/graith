@@ -4,9 +4,9 @@
     "repository": "https://tangled.org/mitchellh.com/go-libghostty",
     "renovateRef": "main",
     "commit": "cb560b30038f9965470cd7726b39745d3175c80f",
-    "version": "v0.0.0-20261014030425-15bfda9e85fb",
-    "moduleSum": "h1:91eStTkG5zyJ4k6gbrHc+nXs87SALgqYA6GtGHzbBW0=",
-    "testedGhosttyCommit": "81598385d608dda4946093d6d6a234d204a2f225",
+    "version": "v0.0.0-20261210190507-cb560b30038f",
+    "moduleSum": "h1:VofupiXTriqMqqhyBfWu8tPbGV7DBPYEww1ruSW+PpM=",
+    "testedGhosttyCommit": "eab9d18bcf61cf4899616fdc6ece62db7914f26d",
     "licenseSHA256": "fdf9b4ad7b61687fd3d4b1e3efa63cbc10743e6b733a62669b53a324251357b9",
     "licenseConclusion": "MIT",
     "licenseReview": "4eba7523ffff230d7a348f6aa21dffaaa0922bfccc3e3f902a5fe9a3c79bd244"
@@ -14,34 +14,34 @@
   "ghostty": {
     "repository": "https://github.com/ghostty-org/ghostty.git",
     "renovateRef": "main",
-    "commit": "3aec13b768d95ee3c3079915834fcde5d5fc0d21",
-    "version": "1.3.2-dev",
-    "headersSHA256": "174473992ced9db6741c4be6093b46214814db08f46365b2ff31944edeb173a8",
+    "commit": "eab9d18bcf61cf4899616fdc6ece62db7914f26d",
+    "version": "1.4.1-dev",
+    "headersSHA256": "0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b",
     "licenseSHA256": "386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1",
     "licenseConclusion": "MIT",
     "licenseReview": "97036f38b4ac624f105099d931c8a9f8d09c5dc1153e1bf5cda801613733c2a5",
     "appleArtifact": {
-      "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-8159838-go-15bfda9-zig-0.16.0/libghostty-vt.xcframework.zip",
-      "sha256": "673de3a7d2f202c4385673023d37a4ef3e094eb54fd6fdd3798b50b31fc66e31"
+      "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip",
+      "sha256": "c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118"
     },
     "linuxArtifacts": {
       "amd64": {
-        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-8159838-go-15bfda9-zig-0.16.0-linux/libghostty-vt-linux-amd64.tar.gz",
-        "sha256": "b683f0bcc01d588db897a5d2a323eb8249b40a5c44ee38dbf464d6e5db948d93"
+        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-amd64.tar.gz",
+        "sha256": "223f26e425b40f2f824f1a0b772fba8b3e25f475e726808a13844928eb3cfb93"
       },
       "arm64": {
-        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-8159838-go-15bfda9-zig-0.16.0-linux/libghostty-vt-linux-arm64.tar.gz",
-        "sha256": "1749d9670baf717165a5d59093f0ae7ddb8db27d86797cb1e58c03a4f5a351c6"
+        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-arm64.tar.gz",
+        "sha256": "12f86438aab1c8c89b091bc32a8a8fe68a9fe245b2ea11e5dc3c304a0b1ea537"
       }
     }
   },
   "zig": {
     "repository": "https://codeberg.org/ziglang/zig",
-    "version": "0.17.1",
-    "sourceURL": "https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz",
-    "sourceSHA256": "43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf",
-    "linuxX8664URL": "https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz",
-    "linuxX8664SHA256": "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00",
+    "version": "0.17.0",
+    "sourceURL": "https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz",
+    "sourceSHA256": "b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd",
+    "linuxX8664URL": "https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz",
+    "linuxX8664SHA256": "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026",
     "licenseSHA256": "5c537d6853e005298a285d508cff9ac7192cea23576c840d485b2b586a7ff177",
     "licenseConclusion": "MIT AND (Apache-2.0 WITH LLVM-exception)",
     "licenseReview": "5acab21bdcc96631ae8aa40ce2dcd42d9b3c1d02fb534f4158adf66a6170e229"
@@ -49,9 +49,9 @@
   "uucode": {
     "repository": "jacobsandlund/uucode",
     "version": "0.2.0",
-    "sourceURL": "https://github.com/jacobsandlund/uucode/archive/9d55524551411b493cca41ca06363625d90aff1e.tar.gz",
-    "zigHash": "uucode-0.2.0-ZZjBPuuFVgC8YZ8eld4fOKsZANLIhTFMzULQxhkLi1C7",
-    "archiveSHA256": "68d23543cb2c6c5dfdbdf38b38375e0c6d412a5c5fb72ce06bd139f7a4d25132",
+    "sourceURL": "https://deps.files.ghostty.org/uucode-1fb73433bba5d93366c57f23ff2e9d7939746500.tar.gz",
+    "zigHash": "uucode-0.2.0-ZZjBPm6FVgBcY-79AHV8ckQj86z0JwOyVyj89VeZrEiv",
+    "archiveSHA256": "9e574f5b72c07f426eb31e2604860f22ba0fc5f9ccb44ef44e3212a5e9001828",
     "licenseSHA256": "312e901e142be2477b4ca859e9311f9e3f80d33372991759b7921c1893605f33",
     "decoderNoticeSHA256": "de219cece932aad5a817bf763393d8d149d378a15d2ad5320e3331eac07626dd",
     "unicodeNoticeSHA256": "1eda5a3b026870c737b22e8bcd4954338612c790db688242e003f41a4fa95175",
@@ -88,8 +88,8 @@
   },
   "simdutf": {
     "repository": "simdutf/simdutf",
-    "version": "9.6.0",
-    "manifestVersion": "5.2.8",
+    "version": "9.0.0",
+    "manifestVersion": "9.0.0",
     "commit": "ca7acbcea967b5dcbab490066e99e3a6e6925539",
     "cppSHA256": "38dc5481dc4b7eef95cea8056b84d940419288100f317ecaff683bd89f163263",
     "headerSHA256": "d3501fc2143f0edc5c84e6bb013a7fdb8ccd95514f7fd0816669248e62676301",

@@ -95,8 +95,8 @@ let package = Package(
         // reviewed artifact URL and checksum from the canonical lock.
         .binaryTarget(
             name: "GhosttyVt",
-            url: "https://github.com/d0ugal/graith/releases/download/libghostty-vt-8159838-go-15bfda9-zig-0.16.0/libghostty-vt.xcframework.zip",
-            checksum: "673de3a7d2f202c4385673023d37a4ef3e094eb54fd6fdd3798b50b31fc66e31"
+            url: "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip",
+            checksum: "c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118"
         ),
     ]
 )

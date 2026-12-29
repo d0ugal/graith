@@ -7,7 +7,7 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/d0ugal/graith/sbom/libghostty-native/81598385d608dda4946093d6d6a234d204a2f225/15bfda9e85fbcb04a4fc88a0f96044f449a3ce65",
+  "documentNamespace": "https://github.com/d0ugal/graith/sbom/libghostty-native/eab9d18bcf61cf4899616fdc6ece62db7914f26d/cb560b30038f9965470cd7726b39745d3175c80f",
   "name": "graith-libghostty-native-dependencies",
   "packages": [
     {
@@ -17,17 +17,17 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:golang/go.mitchellh.com/libghostty@v0.0.0-20261014030425-15bfda9e85fb",
+          "referenceLocator": "pkg:golang/go.mitchellh.com/libghostty@v0.0.0-20261210190507-cb560b30038f",
           "referenceType": "purl"
         }
       ],
       "filesAnalyzed": false,
-      "licenseComments": "Exact revision 15bfda9e85fbcb04a4fc88a0f96044f449a3ce65; module sum h1:91eStTkG5zyJ4k6gbrHc+nXs87SALgqYA6GtGHzbBW0=; wrapper build tests pin Ghostty 81598385d608dda4946093d6d6a234d204a2f225; LICENSE SHA-256 fdf9b4ad7b61687fd3d4b1e3efa63cbc10743e6b733a62669b53a324251357b9.",
+      "licenseComments": "Exact revision cb560b30038f9965470cd7726b39745d3175c80f; module sum h1:VofupiXTriqMqqhyBfWu8tPbGV7DBPYEww1ruSW+PpM=; wrapper build tests pin Ghostty eab9d18bcf61cf4899616fdc6ece62db7914f26d; LICENSE SHA-256 fdf9b4ad7b61687fd3d4b1e3efa63cbc10743e6b733a62669b53a324251357b9.",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "go-libghostty",
       "supplier": "Person: Mitchell Hashimoto",
-      "versionInfo": "v0.0.0-20261014030425-15bfda9e85fb"
+      "versionInfo": "v0.0.0-20261210190507-cb560b30038f"
     },
     {
       "SPDXID": "SPDXRef-Package-Ghostty",
@@ -36,29 +36,29 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:github/ghostty-org/ghostty@81598385d608dda4946093d6d6a234d204a2f225",
+          "referenceLocator": "pkg:github/ghostty-org/ghostty@eab9d18bcf61cf4899616fdc6ece62db7914f26d",
           "referenceType": "purl"
         }
       ],
       "filesAnalyzed": false,
-      "licenseComments": "Exact source LICENSE SHA-256 386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1. The committed header tree SHA-256 is 174473992ced9db6741c4be6093b46214814db08f46365b2ff31944edeb173a8. The Apple archive SHA-256 is 673de3a7d2f202c4385673023d37a4ef3e094eb54fd6fdd3798b50b31fc66e31.",
+      "licenseComments": "Exact source LICENSE SHA-256 386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1. The committed header tree SHA-256 is 0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b. The Apple archive SHA-256 is c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118.",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "Ghostty libghostty-vt",
-      "sourceInfo": "Built from exact commit 81598385d608dda4946093d6d6a234d204a2f225 with Zig 0.16.0 and -Demit-lib-vt=true -Demit-xcframework=true -Doptimize=ReleaseFast. No explicit SIMD override is passed by the pinned Apple build.",
+      "sourceInfo": "Built from exact commit eab9d18bcf61cf4899616fdc6ece62db7914f26d with Zig 0.17.0 and -Demit-lib-vt=true -Demit-xcframework=true -Doptimize=ReleaseFast. No explicit SIMD override is passed by the pinned Apple build.",
       "supplier": "Organization: Ghostty contributors",
-      "versionInfo": "1.3.2-dev+81598385d608dda4946093d6d6a234d204a2f225"
+      "versionInfo": "1.4.1-dev+eab9d18bcf61cf4899616fdc6ece62db7914f26d"
     },
     {
       "SPDXID": "SPDXRef-Package-Uucode",
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "68d23543cb2c6c5dfdbdf38b38375e0c6d412a5c5fb72ce06bd139f7a4d25132"
+          "checksumValue": "9e574f5b72c07f426eb31e2604860f22ba0fc5f9ccb44ef44e3212a5e9001828"
         }
       ],
       "copyrightText": "Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann; Copyright (c) 1991-2025 Unicode, Inc.",
-      "downloadLocation": "https://github.com/jacobsandlund/uucode/archive/9d55524551411b493cca41ca06363625d90aff1e.tar.gz",
+      "downloadLocation": "https://deps.files.ghostty.org/uucode-1fb73433bba5d93366c57f23ff2e9d7939746500.tar.gz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -71,7 +71,7 @@
       "licenseConcluded": "MIT AND Unicode-3.0",
       "licenseDeclared": "MIT AND Unicode-3.0",
       "name": "uucode",
-      "sourceInfo": "Ghostty pins Zig content hash uucode-0.2.0-ZZjBPuuFVgC8YZ8eld4fOKsZANLIhTFMzULQxhkLi1C7 and compiles the UTF-8 decoder and Unicode tables into libghostty-vt.",
+      "sourceInfo": "Ghostty pins Zig content hash uucode-0.2.0-ZZjBPm6FVgBcY-79AHV8ckQj86z0JwOyVyj89VeZrEiv and compiles the UTF-8 decoder and Unicode tables into libghostty-vt.",
       "supplier": "Person: Jacob Sandlund",
       "versionInfo": "0.2.0"
     },
@@ -130,7 +130,7 @@
     {
       "SPDXID": "SPDXRef-Package-Simdutf",
       "copyrightText": "Copyright 2021 The simdutf authors; Facebook, Inc.; Idiap Research Institute; Deepmind Technologies; NEC Laboratories America; NYU; Google Fuchsia contributors",
-      "downloadLocation": "https://github.com/ghostty-org/ghostty/tree/81598385d608dda4946093d6d6a234d204a2f225/pkg/simdutf/vendor",
+      "downloadLocation": "https://github.com/ghostty-org/ghostty/tree/eab9d18bcf61cf4899616fdc6ece62db7914f26d/pkg/simdutf/vendor",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -143,7 +143,7 @@
       "licenseConcluded": "MIT AND BSD-3-Clause AND Apache-2.0",
       "licenseDeclared": "(Apache-2.0 OR MIT) AND BSD-3-Clause AND Apache-2.0",
       "name": "simdutf vendored amalgamation",
-      "sourceInfo": "The compiled headers identify v9.0.0 and correspond to upstream commit ca7acbcea967b5dcbab490066e99e3a6e6925539. Ghostty's package manifest is stale at 5.2.8. Exact vendored simdutf.cpp SHA-256: 38dc5481dc4b7eef95cea8056b84d940419288100f317ecaff683bd89f163263. Exact vendored simdutf.h SHA-256: d3501fc2143f0edc5c84e6bb013a7fdb8ccd95514f7fd0816669248e62676301.",
+      "sourceInfo": "The compiled headers identify v9.0.0 and correspond to upstream commit ca7acbcea967b5dcbab490066e99e3a6e6925539. Ghostty's package manifest is stale at 9.0.0. Exact vendored simdutf.cpp SHA-256: 38dc5481dc4b7eef95cea8056b84d940419288100f317ecaff683bd89f163263. Exact vendored simdutf.h SHA-256: d3501fc2143f0edc5c84e6bb013a7fdb8ccd95514f7fd0816669248e62676301.",
       "supplier": "Organization: The simdutf authors",
       "versionInfo": "9.0.0+ca7acbcea967b5dcbab490066e99e3a6e6925539"
     },
@@ -152,15 +152,15 @@
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf"
+          "checksumValue": "b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd"
         }
       ],
       "copyrightText": "Copyright (c) Zig contributors; Copyright (c) 2005-2020 Rich Felker et al.; LLVM Project contributors",
-      "downloadLocation": "https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz",
+      "downloadLocation": "https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:generic/zig-runtime@0.16.0",
+          "referenceLocator": "pkg:generic/zig-runtime@0.17.0",
           "referenceType": "purl"
         }
       ],
@@ -169,9 +169,9 @@
       "licenseConcluded": "MIT AND (Apache-2.0 WITH LLVM-exception)",
       "licenseDeclared": "MIT AND (Apache-2.0 WITH LLVM-exception)",
       "name": "Zig bundled compiler and UBSan runtime",
-      "sourceInfo": "Built from Zig 0.16.0 source archive SHA-256 43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf. Archive-member and symbol inspection confirms compiler_rt and UBSan runtime code in libghostty-vt.",
+      "sourceInfo": "Built from Zig 0.17.0 source archive SHA-256 b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd. Archive-member and symbol inspection confirms compiler_rt and UBSan runtime code in libghostty-vt.",
       "supplier": "Organization: Zig contributors",
-      "versionInfo": "0.16.0"
+      "versionInfo": "0.17.0"
     }
   ],
   "relationships": [
