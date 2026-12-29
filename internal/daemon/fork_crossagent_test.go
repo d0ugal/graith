@@ -1,18 +1,23 @@
 package daemon
 
 import (
+	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/d0ugal/graith/internal/config"
 	grpty "github.com/d0ugal/graith/internal/pty"
 	"github.com/d0ugal/graith/internal/testutil"
 )
 
-// forkTestCleanup kills the forked PTY and removes its worktree.
+// forkTestCleanup kills the forked PTY, waits for its exit watcher to finish,
+// and removes its worktree.
 func forkTestCleanup(t *testing.T, sm *SessionManager, repoDir, forkedID, worktreePath string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -26,12 +31,78 @@ func forkTestCleanup(t *testing.T, sm *SessionManager, repoDir, forkedID, worktr
 			sess.Close()
 		}
 
+		// Done also releases watchSession, which only then persists the stop
+		// into the data dir. Wait for it, or it races TempDir removal and fails
+		// the test with "directory not empty".
+		waitWatchers(t, sm)
+
 		if worktreePath != "" {
 			cmd := testutil.GitCommand("worktree", "remove", "--force", worktreePath)
 			cmd.Dir = repoDir
 			_ = cmd.Run()
 		}
 	})
+}
+
+// waitWatchers blocks until every exit watcher has finished, or fails the test
+// after a timeout.
+func waitWatchers(t *testing.T, sm *SessionManager) {
+	t.Helper()
+
+	done := make(chan struct{})
+
+	go func() {
+		sm.watchers.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Error("timeout waiting for session exit watchers to finish")
+	}
+}
+
+// slowExitHandler delays the exit watcher at its "session exited" log line and
+// records when it has got past it.
+type slowExitHandler struct {
+	slog.Handler
+
+	passed *atomic.Bool
+}
+
+func (h slowExitHandler) Handle(ctx context.Context, r slog.Record) error {
+	if r.Message == "session exited" {
+		time.Sleep(200 * time.Millisecond)
+		h.passed.Store(true)
+	}
+
+	return h.Handler.Handle(ctx, r)
+}
+
+// TestForkTestCleanupWaitsForExitWatcher guards against the cleanup returning
+// while the exit watcher can still write into the test's temp dir.
+func TestForkTestCleanupWaitsForExitWatcher(t *testing.T) {
+	sm, repoDir := crossAgentForkSM(t)
+
+	var passed atomic.Bool
+
+	sm.log = slog.New(slowExitHandler{Handler: slog.Default().Handler(), passed: &passed})
+
+	t.Run("fork", func(t *testing.T) {
+		forked, err := sm.ForkWithAgent("dreich-fork", "src1", "bide-agent", "", 24, 80)
+		if err != nil {
+			t.Fatalf("ForkWithAgent() unexpected error: %v", err)
+		}
+
+		forkTestCleanup(t, sm, repoDir, forked.ID, forked.WorktreePath)
+	})
+
+	if !passed.Load() {
+		t.Error("cleanup returned before the exit watcher finished")
+	}
+
+	waitWatchers(t, sm)
 }
 
 // crossAgentForkSM builds a SessionManager with a running Claude source session
