@@ -2217,13 +2217,13 @@ source_build() {
     (
         cd "$source"
         local -a zig_args=(
-            --global-cache-dir "$NATIVE_WORK/zig-global"
             --cache-dir "$NATIVE_WORK/zig-local"
         )
         if [[ -n "$zig_job_arg" ]]; then
             zig_args+=("$zig_job_arg")
         fi
-        zig build \
+        # Zig 0.17 dropped --global-cache-dir; the variable works on 0.16 too.
+        ZIG_GLOBAL_CACHE_DIR="$NATIVE_WORK/zig-global" zig build \
             "${zig_args[@]}" \
             -Demit-lib-vt=true \
             -Demit-xcframework=false \
@@ -2266,13 +2266,12 @@ source_test() {
     (
         cd "$source"
         local -a zig_args=(
-            --global-cache-dir "$NATIVE_WORK/zig-global"
             --cache-dir "$NATIVE_WORK/zig-local"
         )
         if [[ -n "$zig_job_arg" ]]; then
             zig_args+=("$zig_job_arg")
         fi
-        zig build test-lib-vt \
+        ZIG_GLOBAL_CACHE_DIR="$NATIVE_WORK/zig-global" zig build test-lib-vt \
             "${zig_args[@]}" \
             -Demit-lib-vt=true \
             -Demit-xcframework=false \
