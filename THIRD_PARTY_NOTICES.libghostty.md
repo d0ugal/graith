@@ -14,15 +14,15 @@ dependency unit.
 
 | Component | Exact compiled pin | Distributed license conclusion |
 |-----------|--------------------|--------------------------------|
-| go-libghostty | `v0.0.0-20261014030425-15bfda9e85fb` / `15bfda9e85fbcb04a4fc88a0f96044f449a3ce65` | MIT |
-| Ghostty libghostty-vt | `1.3.2-dev` / `81598385d608dda4946093d6d6a234d204a2f225` | MIT |
-| uucode | `0.2.0`, Zig hash `uucode-0.2.0-ZZjBPuuFVgC8YZ8eld4fOKsZANLIhTFMzULQxhkLi1C7` | MIT AND Unicode-3.0 |
+| go-libghostty | `v0.0.0-20261210190507-cb560b30038f` / `cb560b30038f9965470cd7726b39745d3175c80f` | MIT |
+| Ghostty libghostty-vt | `1.4.1-dev` / `eab9d18bcf61cf4899616fdc6ece62db7914f26d` | MIT |
+| uucode | `0.2.0`, Zig hash `uucode-0.2.0-ZZjBPm6FVgBcY-79AHV8ckQj86z0JwOyVyj89VeZrEiv` | MIT AND Unicode-3.0 |
 | Highway | `1.2.0`, upstream `66486a10623fa0d72fe91260f96c892e41aceb06`, Zig hash `N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE` | BSD-3-Clause, elected from Apache-2.0 OR BSD-3-Clause |
 | Wuffs | `0.4.0-alpha.10+3966.20260623`, mirror `7411f488fe2e2c205c3d3b3d28638b7356522930`, Zig hash `N-V-__8AAP5JWgCGP_AD0teWpa4krRvE9VPZzvviGdbmN4jI` | MIT, declared Apache-2.0 OR MIT |
 | simdutf amalgamation | compiled version `9.0.0`, corresponding upstream `ca7acbcea967b5dcbab490066e99e3a6e6925539` | MIT AND BSD-3-Clause AND Apache-2.0 |
-| Zig bundled runtime | `0.16.0` compiler runtime and UBSan runtime | MIT AND (Apache-2.0 WITH LLVM-exception) |
+| Zig bundled runtime | `0.17.0` compiler runtime and UBSan runtime | MIT AND (Apache-2.0 WITH LLVM-exception) |
 
-Ghostty's `pkg/simdutf/build.zig.zon` still says `5.2.8`, but that metadata is
+Ghostty's `pkg/simdutf/build.zig.zon` still says `9.0.0`, but that metadata is
 stale: the exact vendored header identifies `9.0.0`. The source hashes below
 bind this conclusion to the code that is compiled. Ghostty explicitly bundles
 the Zig compiler and UBSan runtimes. Archive-member, string, and symbol checks
@@ -32,27 +32,27 @@ build-only tool.
 The exact verified inputs are:
 
 - go-libghostty module sum
-  `h1:91eStTkG5zyJ4k6gbrHc+nXs87SALgqYA6GtGHzbBW0=`, wrapper-tested Ghostty commit
-  `81598385d608dda4946093d6d6a234d204a2f225`, and LICENSE SHA-256
+  `h1:VofupiXTriqMqqhyBfWu8tPbGV7DBPYEww1ruSW+PpM=`, wrapper-tested Ghostty commit
+  `eab9d18bcf61cf4899616fdc6ece62db7914f26d`, and LICENSE SHA-256
   `fdf9b4ad7b61687fd3d4b1e3efa63cbc10743e6b733a62669b53a324251357b9`;
 - Ghostty LICENSE SHA-256
   `386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1` and committed-header tree SHA-256
-  `174473992ced9db6741c4be6093b46214814db08f46365b2ff31944edeb173a8`;
+  `0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b`;
 - Linux source-build configuration `-Demit-lib-vt=true`,
   `-Demit-xcframework=false`, `-Doptimize=ReleaseFast`, and the
   target-specific `-Dtarget=x86_64-linux-gnu` or
   `-Dtarget=aarch64-linux-gnu`; no Apple archive is used for Linux;
 - Apple testing archive used by the macOS native candidate
-  `https://github.com/d0ugal/graith/releases/download/libghostty-vt-8159838-go-15bfda9-zig-0.16.0/libghostty-vt.xcframework.zip`
+  `https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip`
   SHA-256
-  `673de3a7d2f202c4385673023d37a4ef3e094eb54fd6fdd3798b50b31fc66e31`;
-- Zig source URL `https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz`,
+  `c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118`;
+- Zig source URL `https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz`,
   source SHA-256
-  `43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf`,
+  `b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd`,
   and LICENSE SHA-256
   `5c537d6853e005298a285d508cff9ac7192cea23576c840d485b2b586a7ff177`;
-- uucode archive `https://github.com/jacobsandlund/uucode/archive/9d55524551411b493cca41ca06363625d90aff1e.tar.gz` SHA-256
-  `68d23543cb2c6c5dfdbdf38b38375e0c6d412a5c5fb72ce06bd139f7a4d25132`,
+- uucode archive `https://deps.files.ghostty.org/uucode-1fb73433bba5d93366c57f23ff2e9d7939746500.tar.gz` SHA-256
+  `9e574f5b72c07f426eb31e2604860f22ba0fc5f9ccb44ef44e3212a5e9001828`,
   LICENSE SHA-256
   `312e901e142be2477b4ca859e9311f9e3f80d33372991759b7921c1893605f33`,
   Bjoern Hoehrmann notice SHA-256
