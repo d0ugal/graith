@@ -11,6 +11,13 @@ import Foundation
 /// `CGhosttyVT`), so it is shared verbatim by the macOS and iOS terminal
 /// views — the load-bearing "reusable core" the design identifies.
 public final class GhosttyTerminalState {
+    // Swift cannot import the GHOSTTY_STYLE_FLAG_* and GHOSTTY_STYLE_UNDERLINE_MASK
+    // macros because they contain casts, so their bits are repeated here.
+    private static let styleBold: GhosttyStyleFlags = 1 << 0
+    private static let styleItalic: GhosttyStyleFlags = 1 << 1
+    private static let styleStrikethrough: GhosttyStyleFlags = 1 << 6
+    private static let styleUnderlineMask: GhosttyStyleFlags = 0x7 << 8
+
     private var terminal: GhosttyTerminal?
     private var renderState: GhosttyRenderState?
     private var rowIterator: GhosttyRenderStateRowIterator?
@@ -135,7 +142,7 @@ public final class GhosttyTerminalState {
         return colors
     }
 
-    public func getCursorInfo() -> (visible: Bool, x: UInt16, y: UInt16, style: GhosttyRenderStateCursorVisualStyle)? {
+    public func getCursorInfo() -> (visible: Bool, x: UInt16, y: UInt16, style: GhosttyCursorStyle)? {
         guard let renderState else { return nil }
 
         var visible = false
@@ -148,7 +155,7 @@ public final class GhosttyTerminalState {
 
         var cx: UInt16 = 0
         var cy: UInt16 = 0
-        var style = GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK
+        var style = GHOSTTY_CURSOR_STYLE_BLOCK
         ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR_VIEWPORT_X, &cx)
         ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR_VIEWPORT_Y, &cy)
         ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR_VISUAL_STYLE, &style)
@@ -209,18 +216,22 @@ public final class GhosttyTerminalState {
                 var bold = false, italic = false, underline = false, strikethrough = false
                 if hasStyling {
                     var style = GhosttyStyle()
-                    style.size = MemoryLayout<GhosttyStyle>.size
                     ghostty_render_state_row_cells_get(
                         rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE, &style)
-                    bold = style.bold
-                    italic = style.italic
-                    underline = style.underline != 0
-                    strikethrough = style.strikethrough
+                    bold = style.flags & Self.styleBold != 0
+                    italic = style.flags & Self.styleItalic != 0
+                    underline = style.flags & Self.styleUnderlineMask != 0
+                    strikethrough = style.flags & Self.styleStrikethrough != 0
                 }
 
                 var codepoints = [UInt32](repeating: 0, count: Int(graphemeLen))
-                ghostty_render_state_row_cells_get(
-                    rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &codepoints)
+                codepoints.withUnsafeMutableBufferPointer { storage in
+                    var graphemes = GhosttyCodepointBuffer()
+                    graphemes.ptr = storage.baseAddress
+                    graphemes.cap = storage.count
+                    ghostty_render_state_row_cells_get(
+                        rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_BUF, &graphemes)
+                }
 
                 cells.append(CellInfo(
                     codepoints: codepoints,
@@ -234,22 +245,22 @@ public final class GhosttyTerminalState {
             callback(rowIndex, rowDirty, cells)
 
             var clean = false
-            ghostty_render_state_row_set(rowIterator, GHOSTTY_RENDER_STATE_ROW_OPTION_DIRTY, &clean)
+            ghostty_render_state_row_set(rowIterator, GHOSTTY_RENDER_STATE_ROW_OPT_DIRTY, &clean)
 
             rowIndex += 1
         }
 
         var cleanState = GHOSTTY_RENDER_STATE_DIRTY_FALSE
-        ghostty_render_state_set(renderState, GHOSTTY_RENDER_STATE_OPTION_DIRTY, &cleanState)
+        ghostty_render_state_set(renderState, GHOSTTY_RENDER_STATE_OPT_DIRTY, &cleanState)
     }
 
     // MARK: - Key Encoding
 
     public func syncEncoderOptions() {
         guard let terminal, let keyEncoder else { return }
-        ghostty_key_encoder_setopt_from_terminal(keyEncoder, terminal)
+        ghostty_key_encoder_set_from_terminal(keyEncoder, terminal)
         var optionAsAlt = GHOSTTY_OPTION_AS_ALT_TRUE
-        ghostty_key_encoder_setopt(keyEncoder, GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT, &optionAsAlt)
+        ghostty_key_encoder_set(keyEncoder, GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT, &optionAsAlt)
     }
 
     public func encodeKey(action: GhosttyKeyAction, key: GhosttyKey, mods: GhosttyMods, text: String?) -> Data? {
@@ -262,7 +273,7 @@ public final class GhosttyTerminalState {
         ghostty_key_event_set_mods(keyEvent, mods)
 
         func doEncode() -> Data? {
-            var buf = [CChar](repeating: 0, count: 128)
+            var buf = [UInt8](repeating: 0, count: 128)
             var written: Int = 0
             let result = ghostty_key_encoder_encode(keyEncoder, keyEvent, &buf, buf.count, &written)
             if result == GHOSTTY_SUCCESS && written > 0 {
@@ -272,12 +283,13 @@ public final class GhosttyTerminalState {
         }
 
         if let text, !text.isEmpty {
-            return text.withCString { cstr in
-                ghostty_key_event_set_utf8(keyEvent, cstr, text.utf8.count)
+            // The event borrows the text, so encode while the pointer is valid.
+            return Array(text.utf8).withUnsafeBufferPointer { utf8 in
+                ghostty_key_event_set_utf8(keyEvent, GhosttyString(ptr: utf8.baseAddress, len: utf8.count))
                 return doEncode()
             }
         } else {
-            ghostty_key_event_set_utf8(keyEvent, nil, 0)
+            ghostty_key_event_set_utf8(keyEvent, GhosttyString())
             return doEncode()
         }
     }
@@ -293,7 +305,7 @@ public final class GhosttyTerminalState {
 
     public func updateMouseEncoderFromTerminal() {
         guard let terminal, let mouseEncoder else { return }
-        ghostty_mouse_encoder_setopt_from_terminal(mouseEncoder, terminal)
+        ghostty_mouse_encoder_set_from_terminal(mouseEncoder, terminal)
     }
 
     public func setMouseEncoderSize(screenWidth: UInt32, screenHeight: UInt32,
@@ -309,7 +321,7 @@ public final class GhosttyTerminalState {
         size.padding_bottom = 0
         size.padding_left = 0
         size.padding_right = 0
-        ghostty_mouse_encoder_setopt(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size)
+        ghostty_mouse_encoder_set(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size)
     }
 
     public func encodeMouse(action: GhosttyMouseAction, button: GhosttyMouseButton?,
@@ -330,14 +342,14 @@ public final class GhosttyTerminalState {
         if action == GHOSTTY_MOUSE_ACTION_PRESS {
             anyButtonPressed = true
             var pressed = true
-            ghostty_mouse_encoder_setopt(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
+            ghostty_mouse_encoder_set(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
         } else if action == GHOSTTY_MOUSE_ACTION_RELEASE {
             anyButtonPressed = false
             var pressed = false
-            ghostty_mouse_encoder_setopt(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
+            ghostty_mouse_encoder_set(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
         }
 
-        var buf = [CChar](repeating: 0, count: 128)
+        var buf = [UInt8](repeating: 0, count: 128)
         var written: Int = 0
         let result = ghostty_mouse_encoder_encode(mouseEncoder, mouseEvent, &buf, buf.count, &written)
 
@@ -358,7 +370,7 @@ public final class GhosttyTerminalState {
         anyButtonPressed = false
         if let mouseEncoder {
             var pressed = false
-            ghostty_mouse_encoder_setopt(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
+            ghostty_mouse_encoder_set(mouseEncoder, GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED, &pressed)
         }
         return data
     }
@@ -368,7 +380,7 @@ public final class GhosttyTerminalState {
     public func scrollViewport(delta: Int) {
         guard let terminal else { return }
         var behavior = GhosttyTerminalScrollViewport()
-        behavior.tag = GHOSTTY_SCROLL_VIEWPORT_DELTA
+        behavior.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA
         behavior.value.delta = delta
         ghostty_terminal_scroll_viewport(terminal, behavior)
     }
@@ -376,14 +388,14 @@ public final class GhosttyTerminalState {
     public func scrollToTop() {
         guard let terminal else { return }
         var behavior = GhosttyTerminalScrollViewport()
-        behavior.tag = GHOSTTY_SCROLL_VIEWPORT_TOP
+        behavior.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_TOP
         ghostty_terminal_scroll_viewport(terminal, behavior)
     }
 
     public func scrollToBottom() {
         guard let terminal else { return }
         var behavior = GhosttyTerminalScrollViewport()
-        behavior.tag = GHOSTTY_SCROLL_VIEWPORT_BOTTOM
+        behavior.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM
         ghostty_terminal_scroll_viewport(terminal, behavior)
     }
 
@@ -456,7 +468,6 @@ public final class GhosttyTerminalState {
         point.tag = GHOSTTY_POINT_TAG_VIEWPORT
         point.value.coordinate = GhosttyPointCoordinate(x: x, y: y)
         var ref = GhosttyGridRef()
-        ref.size = MemoryLayout<GhosttyGridRef>.size
         if ghostty_terminal_grid_ref(terminal, point, &ref) == GHOSTTY_SUCCESS {
             return ref
         }
@@ -479,7 +490,6 @@ public final class GhosttyTerminalState {
         ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REPEAT_INTERVAL_NS, &repeatInterval)
 
         var sel = GhosttySelection()
-        sel.size = MemoryLayout<GhosttySelection>.size
         let result = ghostty_selection_gesture_event(gesture, terminal, event, &sel)
         if result == GHOSTTY_SUCCESS {
             currentSelection = sel
@@ -503,7 +513,6 @@ public final class GhosttyTerminalState {
         ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_GEOMETRY, &geo)
 
         var sel = GhosttySelection()
-        sel.size = MemoryLayout<GhosttySelection>.size
         let result = ghostty_selection_gesture_event(gesture, terminal, event, &sel)
         if result == GHOSTTY_SUCCESS {
             currentSelection = sel
@@ -532,20 +541,35 @@ public final class GhosttyTerminalState {
     public func getSelectedText() -> String? {
         guard let terminal else { return nil }
 
-        var opts = GhosttyTerminalSelectionFormatOptions()
-        opts.size = MemoryLayout<GhosttyTerminalSelectionFormatOptions>.size
-        opts.emit = GHOSTTY_FORMATTER_FORMAT_PLAIN
-        opts.unwrap = true
-        opts.trim = true
-        opts.selection = nil
+        var selection = GhosttySelection()
+        guard ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_SELECTION, &selection) == GHOSTTY_SUCCESS else {
+            return nil
+        }
+
+        var formatter: GhosttyFormatter?
+        guard ghostty_formatter_terminal_new(nil, &formatter, terminal) == GHOSTTY_SUCCESS, let formatter else {
+            return nil
+        }
+        defer { ghostty_formatter_free(formatter) }
+
+        // An unset selection would format the whole screen, so every option must
+        // be accepted before anything is copied.
+        var emit = GHOSTTY_FORMATTER_FORMAT_PLAIN
+        var unwrap = true
+        var trim = true
+        guard ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EMIT, &emit) == GHOSTTY_SUCCESS,
+              ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_UNWRAP, &unwrap) == GHOSTTY_SUCCESS,
+              ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_TRIM, &trim) == GHOSTTY_SUCCESS,
+              ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, &selection) == GHOSTTY_SUCCESS
+        else { return nil }
 
         var needed: Int = 0
-        let sizeResult = ghostty_terminal_selection_format_buf(terminal, opts, nil, 0, &needed)
+        let sizeResult = ghostty_formatter_format_buf(formatter, nil, 0, &needed)
         guard sizeResult == GHOSTTY_OUT_OF_SPACE && needed > 0 else { return nil }
 
         var buf = [UInt8](repeating: 0, count: needed)
         var written: Int = 0
-        let result = ghostty_terminal_selection_format_buf(terminal, opts, &buf, buf.count, &written)
+        let result = ghostty_formatter_format_buf(formatter, &buf, buf.count, &written)
         guard result == GHOSTTY_SUCCESS && written > 0 else { return nil }
 
         return String(bytes: buf[0..<written], encoding: .utf8)
