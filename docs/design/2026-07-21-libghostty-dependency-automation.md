@@ -134,7 +134,8 @@ hash, the declaration, or the conclusion invalidate the review the same way as
 for Highway and simdutf.
 
 The audited static archive closure is lock-driven. The base is the 11 objects
-Graith has always audited. Only when the lock tracks Wuffs does the expected set
+Graith has always audited; for Zig 0.17 it is 12, with two objects renamed and
+Ghostty's own `utf8_count.o` added. Only when the lock tracks Wuffs does the expected set
 gain exactly one object, named from the lock's C source (`wuffs-v0.4.o` for
 `release/c/wuffs-v0.4.c`). The comparison remains exact set equality with no
 wildcards, so an untracked Wuffs object, a missing one, or a different release

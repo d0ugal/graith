@@ -280,7 +280,9 @@ scripts/libghostty-native.sh test-source-archive-policy
 
 The policy accepts only the audited Ghostty archive closure, which is the
 11 base objects plus the one Wuffs object (for example `wuffs-v0.4.o`) when and
-only when `libghostty-native.lock.json` has a `wuffs` entry, and
+only when `libghostty-native.lock.json` has a `wuffs` entry. The lock's Zig
+version selects the base set: Zig 0.17 renames two objects and adds Ghostty's
+own `utf8_count.o`, for 12, and any unaudited Zig series is rejected. The policy
 publishes a deterministic, self-contained regular archive. Injected path,
 stat, hash, format, temporary-directory, copy, Zig archiver, verifier, and
 final-move failures must leave no archive, pkg-config file, snapshot, or private

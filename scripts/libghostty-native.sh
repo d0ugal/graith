@@ -814,6 +814,11 @@ archive_magic_hex() {
 # Wuffs, the one object Zig derives from its C source (release/c/wuffs-vX.Y.c
 # compiles to wuffs-vX.Y.o). Exact set equality is still required; there are no
 # wildcards, and a malformed lock value fails closed instead of widening it.
+#
+# The lock's Zig version selects the base set. Zig 0.17 drops the "lib" prefix
+# from the two Zig-compiled objects, and the Ghostty that needs it adds
+# utf8_count.o, built from its own src/simd/utf8_count.cpp over simdutf. Any
+# other Zig series fails closed until its closure has been audited.
 expected_static_archive_members() {
     local wuffs_member=""
     if [[ -n "${WUFFS_SHA:-}" && -z "${WUFFS_C_SOURCE:-}" ]]; then
@@ -827,10 +832,19 @@ expected_static_archive_members() {
         fi
         wuffs_member="${BASH_REMATCH[1]}.o"
     fi
+    local -a zig_members
+    case "${REQUIRED_ZIG:-}" in
+        0.16.*) zig_members=(libghostty-vt-static_zcu.o libhighway_zcu.o) ;;
+        0.17.*) zig_members=(ghostty-vt-static_zcu.o highway_zcu.o utf8_count.o) ;;
+        *)
+            die "no audited archive closure for Zig ${REQUIRED_ZIG:-(unset)}"
+            return 1
+            ;;
+    esac
     printf '%s\n' \
         abort.o base64.o codepoint_width.o compiler_rt.o index_of.o \
-        libghostty-vt-static_zcu.o libhighway_zcu.o per_target.o \
-        simdutf.o targets.o vt.o ${wuffs_member:+"$wuffs_member"} | LC_ALL=C sort
+        per_target.o simdutf.o targets.o vt.o \
+        "${zig_members[@]}" ${wuffs_member:+"$wuffs_member"} | LC_ALL=C sort
 }
 
 # Print which members are missing from, or unexpected in, an archive so a failed
@@ -1766,7 +1780,7 @@ test_source_archive_policy() {
     while IFS= read -r name; do
         source="$source_root/${name%.o}.c"
         case "$name" in
-            libghostty-vt-static_zcu.o)
+            libghostty-vt-static_zcu.o | ghostty-vt-static_zcu.o)
                 printf '%s\n' \
                     'void *ghostty_terminal_new(void) { return 0; }' \
                     "const char graith_zig_version[] = \"zig $REQUIRED_ZIG\";" >"$source"
@@ -1776,7 +1790,7 @@ test_source_archive_policy() {
                     'void simdutf_braw(void) __asm__("_ZN7simdutf4brawEv");' \
                     'void simdutf_braw(void) {}' >"$source"
                 ;;
-            libhighway_zcu.o)
+            libhighway_zcu.o | highway_zcu.o)
                 printf '%s\n' \
                     'void highway_braw(void) __asm__("_ZN3hwy4brawEv");' \
                     'void highway_braw(void) {}' >"$source"
