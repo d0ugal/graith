@@ -335,42 +335,42 @@ func (gt *ghosttyTerminal) InputModes() (TerminalInputModes, error) {
 		return v, nil
 	}
 
-	x10Mouse, err := mode(libghostty.ModeX10Mouse)
+	x10Mouse, err := mode(libghostty.ModeMouseEventX10)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	normalMouse, err := mode(libghostty.ModeNormalMouse)
+	normalMouse, err := mode(libghostty.ModeMouseEventNormal)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	buttonMouse, err := mode(libghostty.ModeButtonMouse)
+	buttonMouse, err := mode(libghostty.ModeMouseEventButton)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	anyMouse, err := mode(libghostty.ModeAnyMouse)
+	anyMouse, err := mode(libghostty.ModeMouseEventAny)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	utf8Mouse, err := mode(libghostty.ModeUTF8Mouse)
+	utf8Mouse, err := mode(libghostty.ModeMouseFormatUTF8)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	sgrMouse, err := mode(libghostty.ModeSGRMouse)
+	sgrMouse, err := mode(libghostty.ModeMouseFormatSGR)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	urxvtMouse, err := mode(libghostty.ModeURxvtMouse)
+	urxvtMouse, err := mode(libghostty.ModeMouseFormatURxvt)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	sgrPixelsMouse, err := mode(libghostty.ModeSGRPixelsMouse)
+	sgrPixelsMouse, err := mode(libghostty.ModeMouseFormatSGRPixels)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
@@ -385,7 +385,7 @@ func (gt *ghosttyTerminal) InputModes() (TerminalInputModes, error) {
 		return TerminalInputModes{}, err
 	}
 
-	altScreenSave, err := mode(libghostty.ModeAltScreenSave)
+	altScreenSave, err := mode(libghostty.ModeAltScreenSaveCursorClearEnter)
 	if err != nil {
 		return TerminalInputModes{}, err
 	}
@@ -426,11 +426,11 @@ func (gt *ghosttyTerminal) InputModes() (TerminalInputModes, error) {
 		return TerminalInputModes{}, err
 	}
 
-	if modes.KeyboardLocked, err = mode(libghostty.ModeKAM); err != nil {
+	if modes.KeyboardLocked, err = mode(libghostty.ModeDisableKeyboard); err != nil {
 		return TerminalInputModes{}, err
 	}
 
-	if modes.ApplicationCursorKeys, err = mode(libghostty.ModeDECCKM); err != nil {
+	if modes.ApplicationCursorKeys, err = mode(libghostty.ModeCursorKeys); err != nil {
 		return TerminalInputModes{}, err
 	}
 
@@ -438,7 +438,7 @@ func (gt *ghosttyTerminal) InputModes() (TerminalInputModes, error) {
 		return TerminalInputModes{}, err
 	}
 
-	if modes.AlternateScroll, err = mode(libghostty.ModeAltScroll); err != nil {
+	if modes.AlternateScroll, err = mode(libghostty.ModeMouseAlternateScroll); err != nil {
 		return TerminalInputModes{}, err
 	}
 

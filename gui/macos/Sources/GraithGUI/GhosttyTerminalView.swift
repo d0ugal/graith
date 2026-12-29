@@ -141,16 +141,16 @@ final class GhosttyTerminalNSView: BaseTerminalNSView {
                 : NSColor(red: 0.96, green: 0.88, blue: 0.86, alpha: 1)
 
             switch cursor.style {
-            case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK:
+            case GHOSTTY_CURSOR_STYLE_BLOCK:
                 ctx.setFillColor(cursorColor.withAlphaComponent(0.5).cgColor)
                 ctx.fill(CGRect(x: cursorX, y: cursorY, width: cellWidth, height: cellHeight))
-            case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BAR:
+            case GHOSTTY_CURSOR_STYLE_BAR:
                 ctx.setFillColor(cursorColor.cgColor)
                 ctx.fill(CGRect(x: cursorX, y: cursorY, width: 2, height: cellHeight))
-            case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_UNDERLINE:
+            case GHOSTTY_CURSOR_STYLE_UNDERLINE:
                 ctx.setFillColor(cursorColor.cgColor)
                 ctx.fill(CGRect(x: cursorX, y: cursorY, width: cellWidth, height: 2))
-            case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK_HOLLOW:
+            case GHOSTTY_CURSOR_STYLE_BLOCK_HOLLOW:
                 ctx.setStrokeColor(cursorColor.cgColor)
                 ctx.setLineWidth(1)
                 ctx.stroke(CGRect(x: cursorX + 0.5, y: cursorY + 0.5,
