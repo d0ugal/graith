@@ -271,9 +271,9 @@ jobs:
           echo "Pages to screenshot ($count, $basecount with a baseline):"; cat pages.json
 
       # Build the site twice — once at the PR's base commit, once at its head —
-      # with the same pinned Hugo, so unchanged content renders identically and
-      # the row diff aligns. The base build is skipped when every changed page
-      # is new (no baseline to diff against).
+      # each with the Hugo and Dart Sass versions it pins, because a site is only
+      # guaranteed to build with its own versions. The base build is skipped when
+      # every changed page is new (no baseline to diff against).
       - name: Build head + base sites
         if: steps.changed.outputs.build == '1'
         env:
@@ -298,7 +298,11 @@ jobs:
             if [ -f /tmp/base-tree/website/package-lock.json ]; then
               (cd /tmp/base-tree/website && npm ci)
             fi
-            hugo --gc --minify --baseURL "${BASE_URL}/" \
+            base_pin() { sed -n "s/^$1=//p" /tmp/base-tree/.github/ci-tool-versions.env; }
+            scripts/install-hugo.sh "$(base_pin HUGO_VERSION)" "$(base_pin HUGO_LINUX_AMD64_DEB_SHA256)"
+            scripts/install-dart-sass.sh "$(base_pin DART_SASS_VERSION)" \
+              "$(base_pin DART_SASS_LINUX_X64_SHA256)" "$RUNNER_TEMP/dart-sass-base"
+            PATH="$RUNNER_TEMP/dart-sass-base:$PATH" hugo --gc --minify --baseURL "${BASE_URL}/" \
               --source /tmp/base-tree/website --destination "$PWD/site-base"
           fi
 

@@ -650,6 +650,11 @@ func TestCIToolVersionsArePinnedAndManaged(t *testing.T) {
 		assertNotContains(t, workflow, "snap install dart-sass")
 	}
 
+	// The preview's base site must build with the versions the base commit pins.
+	preview := readPolicyFile(t, filepath.Join(repoRoot, ".github/workflows/docs-preview.yml"))
+	assertContains(t, preview, `scripts/install-hugo.sh "$(base_pin HUGO_VERSION)" "$(base_pin HUGO_LINUX_AMD64_DEB_SHA256)"`)
+	assertContains(t, preview, `PATH="$RUNNER_TEMP/dart-sass-base:$PATH" hugo --gc`)
+
 	scorecard, err := ReadP11WorkflowSummary(filepath.Join(repoRoot, ".github/workflows/scorecard.yml"))
 	if err != nil {
 		t.Fatal(err)
