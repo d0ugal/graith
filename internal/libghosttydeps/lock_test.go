@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -312,32 +313,112 @@ func TestReconcileVersion(t *testing.T) {
 	}
 }
 
-func TestCodebergRawTagURL(t *testing.T) {
-	got, err := codebergRawTagURL("https://codeberg.org/ziglang/zig", "0.16.0", "LICENSE")
+func TestRefreshZigReadsLicenseFromVerifiedSourceArchive(t *testing.T) {
+	const (
+		version   = "0.17.0"
+		sourceURL = "https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz"
+		linuxURL  = "https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz"
+	)
+
+	linux := []byte("braw linux archive")
+
+	tests := map[string]struct {
+		files   map[string]string
+		digest  string
+		wantErr string
+	}{
+		"license present": {
+			files: map[string]string{"LICENSE": "canny license", "lib/LICENSE": "dreich nested license"},
+		},
+		"license missing": {
+			files:   map[string]string{"README.md": "bothy"},
+			wantErr: "read zig-0.17.0/LICENSE from the Zig source archive",
+		},
+		"license empty": {
+			files:   map[string]string{"LICENSE": ""},
+			wantErr: "is empty",
+		},
+		"archive digest mismatch": {
+			files:   map[string]string{"LICENSE": "thrawn license"},
+			digest:  strings.Repeat("a", 64),
+			wantErr: "want index digest",
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			source := zigSourceArchive(t, version, test.files)
+
+			digest := test.digest
+			if digest == "" {
+				digest = bytesSHA256(source)
+			}
+
+			withHTTPClient(t, &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+				switch request.URL.String() {
+				case "https://ziglang.org/download/index.json":
+					return response(http.StatusOK, fmt.Sprintf(
+						`{"%s":{"src":{"tarball":"%s","shasum":"%s"},"x86_64-linux":{"tarball":"%s","shasum":"%s"}}}`,
+						version, sourceURL, digest, linuxURL, bytesSHA256(linux))), nil
+				case sourceURL:
+					return response(http.StatusOK, string(source)), nil
+				case linuxURL:
+					return response(http.StatusOK, string(linux)), nil
+				default:
+					return response(http.StatusGatewayTimeout, "dreich"), nil
+				}
+			})})
+
+			lock := Lock{Zig: Zig{Repository: "https://codeberg.org/ziglang/zig", Version: version}}
+			err := refreshZig(context.Background(), &lock)
+
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Fatalf("refreshZig error = %v, want %q", err, test.wantErr)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got, want := lock.Zig.LicenseSHA256, bytesSHA256([]byte(test.files["LICENSE"])); got != want {
+				t.Fatalf("Zig license SHA-256 = %s, want %s", got, want)
+			}
+		})
+	}
+}
+
+func zigSourceArchive(t *testing.T, version string, files map[string]string) []byte {
+	t.Helper()
+
+	root := t.TempDir()
+	top := "zig-" + version
+
+	for name, content := range files {
+		file := filepath.Join(root, top, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	archive := filepath.Join(t.TempDir(), "source.tar.xz")
+	if output, err := exec.Command("tar", "-cJf", archive, "-C", root, top).CombinedOutput(); err != nil {
+		t.Fatalf("create Zig source archive: %v\n%s", err, output)
+	}
+
+	data, err := os.ReadFile(archive)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := "https://codeberg.org/ziglang/zig/raw/tag/0.16.0/LICENSE"
-	if got != want {
-		t.Fatalf("Zig license URL = %s, want %s", got, want)
-	}
-
-	for name, test := range map[string]struct {
-		repository string
-		tag        string
-		file       string
-	}{
-		"github":      {repository: "https://github.com/ziglang/zig", tag: "0.16.0", file: "LICENSE"},
-		"branch_path": {repository: "https://codeberg.org/ziglang/zig", tag: "master/path", file: "LICENSE"},
-		"parent_file": {repository: "https://codeberg.org/ziglang/zig", tag: "0.16.0", file: "../LICENSE"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			if _, err := codebergRawTagURL(test.repository, test.tag, test.file); err == nil {
-				t.Fatal("invalid Zig raw URL input was accepted")
-			}
-		})
-	}
+	return data
 }
 
 func TestGoModuleDownloadRetriesTransientChecksumFailure(t *testing.T) {

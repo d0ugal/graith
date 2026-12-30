@@ -892,6 +892,8 @@ func refreshZig(ctx context.Context, lock *Lock) error {
 		return fmt.Errorf("Zig %s download index has an invalid source or x86_64-linux SHA-256", lock.Zig.Version)
 	}
 
+	var license []byte
+
 	for name, artifact := range map[string]zigIndexEntry{
 		"source":       source,
 		"x86_64-linux": linux,
@@ -904,6 +906,13 @@ func refreshZig(ctx context.Context, lock *Lock) error {
 		if actual := bytesSHA256(archive); actual != artifact.Shasum {
 			return fmt.Errorf("Zig %s %s archive SHA-256 = %s, want index digest %s", lock.Zig.Version, name, actual, artifact.Shasum)
 		}
+
+		if name == "source" {
+			license, err = zigSourceLicense(ctx, archive, lock.Zig.Version)
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	lock.Zig.SourceURL = source.Tarball
@@ -911,42 +920,47 @@ func refreshZig(ctx context.Context, lock *Lock) error {
 	lock.Zig.LinuxX8664URL = linux.Tarball
 	lock.Zig.LinuxX8664SHA256 = linux.Shasum
 
-	licenseURL, err := codebergRawTagURL(lock.Zig.Repository, lock.Zig.Version, "LICENSE")
-	if err != nil {
-		return err
-	}
-
-	license, err := download(ctx, licenseURL)
-	if err != nil {
-		return fmt.Errorf("download Zig license: %w", err)
-	}
-
 	lock.Zig.LicenseSHA256 = bytesSHA256(license)
 
 	return nil
 }
 
-func codebergRawTagURL(repository, tag, file string) (string, error) {
-	parsed, err := url.Parse(repository)
+// zigSourceLicense reads LICENSE from the checksum-verified Zig source archive,
+// so the recorded digest covers the source that is actually pinned and needs no
+// second download. The standard library has no xz reader, so tar unpacks it.
+func zigSourceLicense(ctx context.Context, archive []byte, version string) ([]byte, error) {
+	work, err := os.MkdirTemp("", "graith-zig-license-")
 	if err != nil {
-		return "", err
+		return nil, fmt.Errorf("create Zig license directory: %w", err)
 	}
 
-	repositoryPath := strings.Trim(strings.TrimSuffix(parsed.Path, ".git"), "/")
-	if parsed.Scheme != "https" || parsed.Host != "codeberg.org" || repositoryPath != "ziglang/zig" {
-		return "", fmt.Errorf("unsupported Zig repository %q", repository)
+	defer func() {
+		_ = os.RemoveAll(work)
+	}()
+
+	const archiveName = "zig-source.tar.xz"
+	if err := os.WriteFile(filepath.Join(work, archiveName), archive, 0o600); err != nil {
+		return nil, fmt.Errorf("write Zig source archive: %w", err)
 	}
 
-	if tag == "" || strings.ContainsAny(tag, "/?#") {
-		return "", fmt.Errorf("unsupported Zig tag %q", tag)
+	member := "zig-" + version + "/LICENSE"
+
+	var stderr bytes.Buffer
+
+	command := exec.CommandContext(ctx, "tar", "-xJOf", archiveName, member)
+	command.Dir = work
+	command.Stderr = &stderr
+
+	license, err := command.Output()
+	if err != nil {
+		return nil, fmt.Errorf("read %s from the Zig source archive: %w: %s", member, err, strings.TrimSpace(stderr.String()))
 	}
 
-	cleanFile := path.Clean(file)
-	if cleanFile == "." || cleanFile != file || path.IsAbs(cleanFile) || strings.HasPrefix(cleanFile, "../") {
-		return "", fmt.Errorf("unsupported Zig raw file %q", file)
+	if len(license) == 0 {
+		return nil, fmt.Errorf("%s in the Zig source archive is empty", member)
 	}
 
-	return fmt.Sprintf("https://codeberg.org/%s/raw/tag/%s/%s", repositoryPath, url.PathEscape(tag), cleanFile), nil
+	return license, nil
 }
 
 func refreshSPDXTools(ctx context.Context, lock *Lock) error {
