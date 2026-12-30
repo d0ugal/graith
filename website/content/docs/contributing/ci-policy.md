@@ -58,8 +58,13 @@ match the current inline stable-release classifier for representative release
 paths. Keep that migration in a separate rollback boundary from non-release
 gates.
 
-CI workflow source changes conservatively select every migrated non-release gate,
-including the native runtime matrix. The `dependency-unit` output is narrower:
+A workflow file selects only the gates it affects: editing `sandbox.yml` runs the
+macOS sandbox job, while editing `workflow-lint.yml` runs no macOS job. This
+keeps unrelated workflow updates from queueing for scarce macOS runners. It is
+safe because no workflow calls another, which a test enforces; a reusable
+workflow must be added to the rules of every gate that calls it. Changes to
+`.github/actions/`, `cmd/ciclassify`, or `internal/ciworkflow` still select the
+macOS test, macOS sandbox, and native runtime gates. The `dependency-unit` output is narrower:
 only native dependency inputs such as `libghostty-native.lock.json` select the
 extra source dependency validation path. Changes to `cmd/ciclassify` or
 `internal/ciworkflow` also select the dev-release, docs-preview, and TUI
