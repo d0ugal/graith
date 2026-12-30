@@ -8,6 +8,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -110,7 +111,7 @@ func TestPrefixKeyOverlay(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultSessionNavigator {
 		t.Fatalf("expected ResultSessionNavigator (%d), got %d", ResultSessionNavigator, result)
@@ -129,7 +130,6 @@ func TestTerminalOwnedDataTriggersSnapshotRepaint(t *testing.T) {
 	stdout := &lockedWriter{}
 	opts := testOpts
 	opts.SessionID = "braw"
-	opts.TerminalOwned = true
 	terminalOutput := make(chan struct{}, 1)
 	opts.OnTerminalOutput = func() {
 		select {
@@ -140,7 +140,7 @@ func TestTerminalOwnedDataTriggersSnapshotRepaint(t *testing.T) {
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -235,12 +235,11 @@ func TestTerminalOwnedSnapshotRequestsUseDeltaBase(t *testing.T) {
 
 	opts := testOpts
 	opts.SessionID = "braw"
-	opts.TerminalOwned = true
 	opts.terminalOwnedSnapshotID = 41
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -313,12 +312,11 @@ func TestTerminalOwnedSnapshotRefreshForcesFullResync(t *testing.T) {
 
 	opts := testOpts
 	opts.SessionID = "braw"
-	opts.TerminalOwned = true
 	opts.terminalOwnedSnapshotID = 41
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -388,13 +386,12 @@ func TestTerminalOwnedSnapshotGeometryMismatchReassertsResize(t *testing.T) {
 
 	opts := testOpts
 	opts.SessionID = "braw"
-	opts.TerminalOwned = true
 	opts.terminalOwnedSnapshotID = 41
 	opts.terminalOwnedViewport = viewport
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -490,11 +487,10 @@ func TestTerminalOwnedSnapshotRequestsCoalesceWhilePending(t *testing.T) {
 
 	opts := testOpts
 	opts.SessionID = "canny"
-	opts.TerminalOwned = true
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, io.Discard)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -642,7 +638,6 @@ func TestTerminalOwnedStatusChromeRefreshes(t *testing.T) {
 	stdout := &lockedWriter{}
 	opts := testOpts
 	opts.SessionID = "canny"
-	opts.TerminalOwned = true
 	opts.terminalOwnedChrome = newTerminalOwnedAttachChrome(protocol.SessionInfo{
 		ID:     "canny",
 		Name:   "old-status",
@@ -652,7 +647,7 @@ func TestTerminalOwnedStatusChromeRefreshes(t *testing.T) {
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+		done <- c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	}()
 
 	daemonReader := protocol.NewFrameReader(daemonConn)
@@ -749,7 +744,7 @@ func TestPrefixKeyOverlayKittyProtocol(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultSessionNavigator {
 		t.Fatalf("expected ResultSessionNavigator (%d), got %d", ResultSessionNavigator, result)
@@ -788,7 +783,7 @@ func assertPrefixKeyResult(t *testing.T, key byte, want PassthroughResult) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != want {
 		t.Fatalf("expected result %d, got %d", want, result)
@@ -889,7 +884,7 @@ func TestPrefixKeyDetachKittyProtocol(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached (%d), got %d", ResultDetached, result)
@@ -932,7 +927,7 @@ func TestKittyReleaseEventConsumed(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached (%d), got %d", ResultDetached, result)
@@ -971,7 +966,7 @@ func TestKittyEncodedFollowUpKey(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultSessionNavigator {
 		t.Fatalf("expected ResultSessionNavigator (%d), got %d", ResultSessionNavigator, result)
@@ -1010,7 +1005,7 @@ func TestKittyReleaseBeforeFollowUpKey(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultShell {
 		t.Fatalf("expected ResultShell (%d), got %d", ResultShell, result)
@@ -1107,7 +1102,7 @@ func TestDisconnectDetection(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultDisconnected {
 		t.Fatalf("expected ResultDisconnected (%d), got %d", ResultDisconnected, result)
@@ -1148,7 +1143,7 @@ func TestOverlayUnderHeavyOutput(t *testing.T) {
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+		done <- c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 	}()
 
 	select {
@@ -1195,7 +1190,7 @@ func TestOverlayUnderHeavyOutputKittyProtocol(t *testing.T) {
 
 	done := make(chan PassthroughResult, 1)
 	go func() {
-		done <- c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+		done <- c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 	}()
 
 	select {
@@ -1249,8 +1244,13 @@ func TestNormalDataPassthrough(t *testing.T) {
 		_, _ = stdinW.Write([]byte{0x02, 'd'})
 	}()
 
+	var sawOutput atomic.Bool
+
+	opts := testOpts
+	opts.OnTerminalOutput = func() { sawOutput.Store(true) }
+
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, opts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached, got %d", result)
@@ -1265,14 +1265,18 @@ func TestNormalDataPassthrough(t *testing.T) {
 		t.Fatal("timeout waiting for forwarded data")
 	}
 
-	if !bytes.Contains(stdout.Bytes(), []byte("hello")) {
-		t.Fatalf("expected 'hello' in stdout, got %q", stdout.String())
+	if !sawOutput.Load() {
+		t.Fatal("daemon output did not reach the attach loop")
+	}
+
+	if strings.Contains(stdout.String(), "hello") {
+		t.Fatalf("raw daemon output was written to the terminal: %q", stdout.String())
 	}
 }
 
 // TestReadOnlyBlocksInput is the regression test for issue #31: in a read-only
 // attach, typed bytes must never be forwarded to the daemon, while the daemon's
-// output still streams to stdout.
+// output still reaches the attach loop.
 func TestReadOnlyBlocksInput(t *testing.T) {
 	clientConn, daemonConn := net.Pipe()
 	defer func() { _ = daemonConn.Close() }()
@@ -1316,11 +1320,14 @@ func TestReadOnlyBlocksInput(t *testing.T) {
 		_, _ = stdinW.Write([]byte{0x02, 'd'})
 	}()
 
+	var sawOutput atomic.Bool
+
 	opts := testOpts
 	opts.ReadOnly = true
+	opts.OnTerminalOutput = func() { sawOutput.Store(true) }
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, opts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached, got %d", result)
@@ -1333,8 +1340,12 @@ func TestReadOnlyBlocksInput(t *testing.T) {
 		// No data forwarded — correct.
 	}
 
-	if !bytes.Contains(stdout.Bytes(), []byte("output")) {
-		t.Fatalf("expected daemon output in stdout, got %q", stdout.String())
+	if !sawOutput.Load() {
+		t.Fatal("daemon output did not reach the attach loop")
+	}
+
+	if strings.Contains(stdout.String(), "output") {
+		t.Fatalf("raw daemon output was written to the terminal: %q", stdout.String())
 	}
 }
 
@@ -1390,7 +1401,7 @@ func TestReadOnlyBlocksDoublePrefixAndUnknownKey(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 
-			result := c.runPassthroughLoop(ctx, opts, stdinR, stdout, nil)
+			result := c.runPassthroughLoop(ctx, opts, stdinR, stdout)
 			if result != ResultDetached {
 				t.Fatalf("expected ResultDetached, got %d", result)
 			}
@@ -1425,7 +1436,7 @@ func TestDaemonDetachesClient(t *testing.T) {
 	stdout := &lockedWriter{}
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached (%d), got %d", ResultDetached, result)
@@ -1469,7 +1480,7 @@ func TestEscapeSequenceNotPrefixIsForwarded(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, testOpts, stdinR, stdout)
 
 	if result != ResultDetached {
 		t.Fatalf("expected ResultDetached, got %d", result)
@@ -1578,7 +1589,7 @@ func runPrefixSequence(t *testing.T, keys []byte) PassthroughResult {
 		_, _ = stdinW.Write(keys)
 	}()
 
-	return c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout, nil)
+	return c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout)
 }
 
 func TestPrefixKeyActions2(t *testing.T) {
@@ -1670,7 +1681,7 @@ func runPrefixSequenceWithOptsAndData(t *testing.T, opts PassthroughOpts, keys [
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
-	result := c.runPassthroughLoop(ctx, opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(ctx, opts, stdinR, stdout)
 
 	_ = daemonConn.Close()
 
@@ -1861,7 +1872,7 @@ func TestPrefixRenameScrollHonorConfiguredKeys(t *testing.T) {
 			_, _ = stdinW.Write([]byte{0x02, 'd'})
 		}()
 
-		return c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+		return c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	}
 
 	if got := run(t, 'R'); got != ResultRenameSession {
@@ -1920,7 +1931,7 @@ func TestPrefixKeyDoublePrefixSendsRawByte2(t *testing.T) {
 		_, _ = stdinW.Write([]byte{0x02, 'd'}) // prefix+d detaches to end the loop
 	}()
 
-	res := c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout, nil)
+	res := c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout)
 	if res != ResultDetached {
 		t.Fatalf("expected detach after double-prefix then d, got %d", res)
 	}
@@ -1976,7 +1987,7 @@ func TestPrefixKeyUnknownForwardsBoth2(t *testing.T) {
 		_, _ = stdinW.Write([]byte{0x02, 'd'}) // detach to end
 	}()
 
-	res := c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout, nil)
+	res := c.runPassthroughLoop(context.Background(), prefixKeyOpts, stdinR, stdout)
 	if res != ResultDetached {
 		t.Fatalf("expected detach, got %d", res)
 	}

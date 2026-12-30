@@ -29,7 +29,6 @@ const (
 	metricSnapshotFull  = "full"
 
 	metricAttachOutputCoalesced = "coalesced"
-	metricAttachOutputRaw       = "raw"
 
 	metricStreamInbox  = "inbox"
 	metricStreamSystem = "system"
@@ -291,12 +290,12 @@ func (m *daemonMetrics) initBoundedLabels() {
 		m.ptyScreenUpdateDuration.WithLabelValues(result)
 		m.ptyAttachFanoutDuration.WithLabelValues(result)
 
-		for _, mode := range []string{metricAttachOutputRaw, metricAttachOutputCoalesced, metricLabelUnknown} {
+		for _, mode := range []string{metricAttachOutputCoalesced, metricLabelUnknown} {
 			m.attachOutputWriteDuration.WithLabelValues(mode, result)
 		}
 	}
 
-	for _, mode := range []string{metricAttachOutputRaw, metricAttachOutputCoalesced, metricLabelUnknown} {
+	for _, mode := range []string{metricAttachOutputCoalesced, metricLabelUnknown} {
 		m.attachOutputQueueDelay.WithLabelValues(mode)
 	}
 
@@ -554,8 +553,6 @@ func metricInputOperation(operation string) string {
 
 func metricAttachOutputMode(mode attachOutputMode) string {
 	switch mode {
-	case attachOutputRaw:
-		return metricAttachOutputRaw
 	case attachOutputCoalesced:
 		return metricAttachOutputCoalesced
 	default:

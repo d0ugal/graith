@@ -106,6 +106,18 @@ func (h *testHarness) sendControl(t *testing.T, msgType string, payload any) {
 	}
 }
 
+// attach attaches to a session and waits until the daemon has registered the
+// client. The daemon sends the seed first, so the reply alone does not prove
+// registration; a second request on the connection does.
+func (h *testHarness) attach(t *testing.T, msg protocol.AttachMsg) {
+	t.Helper()
+
+	h.sendControl(t, "attach", msg)
+	h.expectType(t, "terminal_owned_attached")
+	h.sendControl(t, "list", struct{}{})
+	h.expectType(t, "session_list")
+}
+
 func (h *testHarness) readControlMsg(t *testing.T) protocol.Envelope {
 	t.Helper()
 
@@ -385,13 +397,6 @@ func (d *resizeRecordingAttachDriver) NotifyUserInput() {}
 
 func (d *resizeRecordingAttachDriver) WaitForUserIdle(time.Duration, time.Duration) bool {
 	return true
-}
-
-func (d *emptySnapshotAttachDriver) attachedWriters() []io.Writer {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-
-	return append([]io.Writer(nil), d.writers...)
 }
 
 func TestHandshake(t *testing.T) {
@@ -758,9 +763,7 @@ func TestResizeWhileAttached(t *testing.T) {
 	})
 	h.readControlMsg(t) // handshake_ok
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-rsz"})
-
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-rsz", TerminalOwned: true})
 
 	h.sendControl(t, "resize", protocol.ResizeMsg{Cols: 200, Rows: 50})
 
@@ -787,9 +790,7 @@ func TestAttachAndDetach(t *testing.T) {
 	h := newTestHarness(t)
 	h.addPTYSession(t, "braw-att", "bonnie-attach")
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-att"})
-
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-att", TerminalOwned: true})
 
 	h.sendControl(t, "detach", struct{}{})
 
@@ -1175,6 +1176,7 @@ func TestAttachFailureAfterPriorAttachClearsConnectionState(t *testing.T) {
 			done:       make(chan struct{}),
 			scrollback: mustTestScrollback(t),
 			createdAt:  time.Now().UTC(),
+			snapshot:   grpty.ScreenCapture{Frame: "braw bothy", Cols: 80, Rows: 24},
 		},
 	}
 	second := &emptySnapshotAttachDriver{
@@ -1202,8 +1204,7 @@ func TestAttachFailureAfterPriorAttachClearsConnectionState(t *testing.T) {
 	h.sm.sessions["empty-stale"] = second
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-stale"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-stale", TerminalOwned: true})
 
 	resizesAfterAttach := first.resizeCalls
 	if resizesAfterAttach == 0 {
@@ -1222,118 +1223,20 @@ func TestAttachFailureAfterPriorAttachClearsConnectionState(t *testing.T) {
 	}
 }
 
-func TestAttachFiltersTerminalAuthorityFromScrollbackTail(t *testing.T) {
+// TestAttachAlwaysSendsTerminalOwnedSeed verifies that there is no raw attach
+// mode: leaving terminal_owned unset still returns the snapshot seed.
+func TestAttachAlwaysSendsTerminalOwnedSeed(t *testing.T) {
 	h := newTestHarness(t)
+	h.addPTYSession(t, "braw-seed", "bonnie-seed")
 
-	sb, err := grpty.NewScrollback(filepath.Join(t.TempDir(), "tail-filter.log"), 1024*1024)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = sb.Close() })
-
-	if _, err := sb.Write([]byte("tail\x1b[6n-braw\x1b]52;c;Ym9ubmll\x1b\\-croft\n")); err != nil {
-		t.Fatal(err)
-	}
-
-	driver := &emptySnapshotAttachDriver{
-		done:       make(chan struct{}),
-		scrollback: sb,
-		createdAt:  time.Now().UTC(),
-	}
-
-	h.sm.mu.Lock()
-	h.sm.state.Sessions["tail-filter"] = &SessionState{
-		ID:        "tail-filter",
-		Name:      "tail-filter",
-		Agent:     "claude",
-		Status:    StatusRunning,
-		CreatedAt: time.Now().UTC(),
-	}
-	h.sm.sessions["tail-filter"] = driver
-	h.sm.mu.Unlock()
-
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "tail-filter"})
-	h.expectType(t, "attached")
-
-	frame, err := h.reader.ReadFrame()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if frame.Channel != protocol.ChannelData || string(frame.Payload) != "tail-braw-croft\n" {
-		t.Fatalf("tail frame = (%d, %q), want filtered data", frame.Channel, string(frame.Payload))
-	}
-}
-
-func TestAttachFiltersTerminalAuthorityFromLiveOutput(t *testing.T) {
-	h := newTestHarness(t)
-
-	sb, err := grpty.NewScrollback(filepath.Join(t.TempDir(), "live-filter.log"), 1024*1024)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = sb.Close() })
-
-	driver := &emptySnapshotAttachDriver{
-		done:       make(chan struct{}),
-		scrollback: sb,
-		createdAt:  time.Now().UTC(),
-	}
-
-	h.sm.mu.Lock()
-	h.sm.state.Sessions["live-filter"] = &SessionState{
-		ID:        "live-filter",
-		Name:      "live-filter",
-		Agent:     "claude",
-		Status:    StatusRunning,
-		CreatedAt: time.Now().UTC(),
-	}
-	h.sm.sessions["live-filter"] = driver
-	h.sm.mu.Unlock()
-
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "live-filter"})
-	h.expectType(t, "attached")
-
-	deadline := time.Now().Add(time.Second)
-
-	writers := driver.attachedWriters()
-	for len(writers) != 1 && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-
-		writers = driver.attachedWriters()
-	}
-
-	if got := len(writers); got != 1 {
-		t.Fatalf("attached writers = %d, want 1", got)
-	}
-
-	writeDone := make(chan error, 1)
-
-	go func() {
-		_, err := writers[0].Write([]byte("live\x1b[6n-braw\x1b]8;;https://example.invalid\x1b\\ link\x1b]8;;\x1b\\"))
-		writeDone <- err
-	}()
-
-	frame, err := h.reader.ReadFrame()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if frame.Channel != protocol.ChannelData || string(frame.Payload) != "live-braw link" {
-		t.Fatalf("live frame = (%d, %q), want filtered data", frame.Channel, string(frame.Payload))
-	}
-
-	if err := <-writeDone; err != nil {
-		t.Fatal(err)
-	}
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-seed"})
+	h.expectType(t, "terminal_owned_attached")
 }
 
 func TestAttachNotFound(t *testing.T) {
 	h := newTestHarness(t)
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar", TerminalOwned: true})
 
 	h.expectType(t, "error")
 }
@@ -1359,7 +1262,7 @@ func TestDataChannelForwarding(t *testing.T) {
 	h := newTestHarness(t)
 	h.addPTYSession(t, "braw-data", "bonnie-data")
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-data"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-data", TerminalOwned: true})
 	h.readControlMsg(t) // attached
 
 	// Send data on the data channel — should be forwarded to PTY input.
@@ -1387,8 +1290,7 @@ sleep 300
 `)
 	t.Cleanup(func() { _ = h.conn.Close() })
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-slow"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-slow", TerminalOwned: true})
 
 	ptySess, ok := h.sm.GetPTY("braw-slow")
 	if !ok {
@@ -1414,8 +1316,7 @@ sleep 300
 func TestAttachedInputRejectedDuringUpgradeClosesConnectionExplicitly(t *testing.T) {
 	h := newTestHarness(t)
 	h.addPTYSession(t, "thrawn-data", "thrawn-data")
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "thrawn-data"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "thrawn-data", TerminalOwned: true})
 
 	driver, ok := h.sm.GetPTY("thrawn-data")
 	if !ok {
@@ -3216,12 +3117,7 @@ func TestAttachReplacesExistingClient(t *testing.T) {
 	h1.addPTYSession(t, "braw-repl", "bonnie-replace")
 
 	// First client attaches
-	h1.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-repl"})
-
-	env := h1.readControlMsg(t)
-	if env.Type != "attached" {
-		t.Fatalf("expected attached, got %q", env.Type)
-	}
+	h1.attach(t, protocol.AttachMsg{SessionID: "braw-repl", TerminalOwned: true})
 
 	// Start reading from h1 in the background before second client attaches.
 	// net.Pipe is synchronous, so the kick write blocks until we read.
@@ -3259,7 +3155,7 @@ func TestAttachReplacesExistingClient(t *testing.T) {
 	writer2 := protocol.NewFrameWriter(clientConn2)
 	reader2 := protocol.NewFrameReader(clientConn2)
 
-	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-repl"})
+	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-repl", TerminalOwned: true})
 	_ = writer2.WriteFrame(protocol.ChannelControl, data)
 
 	// Read attached on second client
@@ -3271,7 +3167,7 @@ func TestAttachReplacesExistingClient(t *testing.T) {
 
 		if frame.Channel == protocol.ChannelControl {
 			env2, _ := protocol.DecodeControl(frame.Payload)
-			if env2.Type == "attached" {
+			if env2.Type == "terminal_owned_attached" {
 				break
 			}
 		}
@@ -3323,7 +3219,7 @@ func TestConcurrentAttachDetach(t *testing.T) {
 			writer := protocol.NewFrameWriter(clientConn)
 			reader := protocol.NewFrameReader(clientConn)
 
-			data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-conc"})
+			data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-conc", TerminalOwned: true})
 			_ = writer.WriteFrame(protocol.ChannelControl, data)
 
 			// Read until we get an attached or detached response
@@ -3335,7 +3231,7 @@ func TestConcurrentAttachDetach(t *testing.T) {
 
 				if frame.Channel == protocol.ChannelControl {
 					env, _ := protocol.DecodeControl(frame.Payload)
-					if env.Type == "attached" || env.Type == "detached" {
+					if env.Type == "terminal_owned_attached" || env.Type == "detached" {
 						break
 					}
 				}
@@ -3371,7 +3267,7 @@ func TestConnectionCloseWhileAttached(t *testing.T) {
 	writer := protocol.NewFrameWriter(clientConn)
 	reader := protocol.NewFrameReader(clientConn)
 
-	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-close"})
+	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "braw-close", TerminalOwned: true})
 	_ = writer.WriteFrame(protocol.ChannelControl, data)
 
 	// Wait for attached
@@ -3383,7 +3279,7 @@ func TestConnectionCloseWhileAttached(t *testing.T) {
 
 		if frame.Channel == protocol.ChannelControl {
 			env, _ := protocol.DecodeControl(frame.Payload)
-			if env.Type == "attached" {
+			if env.Type == "terminal_owned_attached" {
 				break
 			}
 		}
@@ -3487,34 +3383,6 @@ func TestSafeFrameWriterConcurrent(t *testing.T) {
 	}
 
 	wg.Wait()
-}
-
-func TestFrameDataWriter(t *testing.T) {
-	var buf bytes.Buffer
-
-	inner := protocol.NewFrameWriter(&buf)
-	safe := &safeFrameWriter{writer: inner}
-	fdw := &frameDataWriter{writer: safe}
-
-	n, err := fdw.Write([]byte("test data"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if n != 9 {
-		t.Errorf("Write returned %d, want 9", n)
-	}
-
-	reader := protocol.NewFrameReader(&buf)
-
-	frame, err := reader.ReadFrame()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if frame.Channel != protocol.ChannelData || string(frame.Payload) != "test data" {
-		t.Errorf("got channel=%d payload=%q", frame.Channel, frame.Payload)
-	}
 }
 
 func TestAttachDataWriterOverflowDisconnectsSlowClient(t *testing.T) {
@@ -3759,11 +3627,11 @@ func TestAttachDataWriterObservesQueueDelayAndWriteDuration(t *testing.T) {
 	writer := newAttachDataWriter(attachDataWriterConfig{
 		SessionID: "braw-observed",
 		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Mode:      attachOutputRaw,
+		Mode:      attachOutputCoalesced,
 		Telemetry: attachOutputTelemetry{
 			observeQueueDelay: func(mode attachOutputMode, duration time.Duration) {
-				if mode != attachOutputRaw {
-					t.Errorf("queue delay mode = %q, want raw", mode)
+				if mode != attachOutputCoalesced {
+					t.Errorf("queue delay mode = %q, want coalesced", mode)
 				}
 
 				queueDelays <- duration
@@ -3773,8 +3641,8 @@ func TestAttachDataWriterObservesQueueDelayAndWriteDuration(t *testing.T) {
 			},
 		},
 		writeFrame: func(payload []byte) error {
-			if string(payload) != "braw" {
-				t.Errorf("payload = %q, want braw", payload)
+			if len(payload) != 0 {
+				t.Errorf("payload = %q, want empty repaint hint", payload)
 			}
 
 			closeOnce.Do(func() { close(started) })
@@ -3813,8 +3681,8 @@ func TestAttachDataWriterObservesQueueDelayAndWriteDuration(t *testing.T) {
 
 	select {
 	case got := <-writes:
-		if got.mode != attachOutputRaw {
-			t.Fatalf("write mode = %q, want raw", got.mode)
+		if got.mode != attachOutputCoalesced {
+			t.Fatalf("write mode = %q, want coalesced", got.mode)
 		}
 
 		if got.duration < 0 {
@@ -3978,12 +3846,7 @@ func TestKickedClientConnectionClosed(t *testing.T) {
 	h1.addPTYSession(t, "scunner1", "scunner-kick")
 
 	// First client attaches
-	h1.sendControl(t, "attach", protocol.AttachMsg{SessionID: "scunner1"})
-
-	env := h1.readControlMsg(t)
-	if env.Type != "attached" {
-		t.Fatalf("expected attached, got %q", env.Type)
-	}
+	h1.attach(t, protocol.AttachMsg{SessionID: "scunner1", TerminalOwned: true})
 
 	// Read from h1 in background so the synchronous net.Pipe doesn't block
 	// the kick callback's WriteFrame.
@@ -4014,7 +3877,7 @@ func TestKickedClientConnectionClosed(t *testing.T) {
 	writer2 := protocol.NewFrameWriter(clientConn2)
 	reader2 := protocol.NewFrameReader(clientConn2)
 
-	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "scunner1"})
+	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "scunner1", TerminalOwned: true})
 	_ = writer2.WriteFrame(protocol.ChannelControl, data)
 
 	for {
@@ -4025,7 +3888,7 @@ func TestKickedClientConnectionClosed(t *testing.T) {
 
 		if frame.Channel == protocol.ChannelControl {
 			env2, _ := protocol.DecodeControl(frame.Payload)
-			if env2.Type == "attached" {
+			if env2.Type == "terminal_owned_attached" {
 				break
 			}
 		}
@@ -4064,12 +3927,7 @@ func TestKickedClientInputRejected(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	// Client A attaches
-	h1.sendControl(t, "attach", protocol.AttachMsg{SessionID: "thrawn1"})
-
-	env := h1.readControlMsg(t)
-	if env.Type != "attached" {
-		t.Fatalf("expected attached, got %q", env.Type)
-	}
+	h1.attach(t, protocol.AttachMsg{SessionID: "thrawn1", TerminalOwned: true})
 
 	// Verify A is the attached client
 	if !h1.sm.IsAttachedClient("thrawn1", h1.serverConn) {
@@ -4095,8 +3953,13 @@ func TestKickedClientInputRejected(t *testing.T) {
 	writerB := protocol.NewFrameWriter(clientB)
 	readerB := protocol.NewFrameReader(clientB)
 
-	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "thrawn1"})
+	data, _ := protocol.EncodeControl("attach", protocol.AttachMsg{SessionID: "thrawn1", TerminalOwned: true})
 	_ = writerB.WriteFrame(protocol.ChannelControl, data)
+
+	// The list reply proves that client B's attach has been registered.
+	data, _ = protocol.EncodeControl("list", struct{}{})
+
+	go func() { _ = writerB.WriteFrame(protocol.ChannelControl, data) }()
 
 	for {
 		frame, err := readerB.ReadFrame()
@@ -4106,7 +3969,7 @@ func TestKickedClientInputRejected(t *testing.T) {
 
 		if frame.Channel == protocol.ChannelControl {
 			env2, _ := protocol.DecodeControl(frame.Payload)
-			if env2.Type == "attached" {
+			if env2.Type == "session_list" {
 				break
 			}
 		}
@@ -4142,9 +4005,7 @@ func TestAttachSetsLastAttachedAt(t *testing.T) {
 
 	before := time.Now().UTC()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-ts"})
-
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-ts", TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	s := h.sm.state.Sessions["braw-ts"]
@@ -4165,9 +4026,7 @@ func TestAttachPersistsLastAttachedAt(t *testing.T) {
 	h := newTestHarness(t)
 	h.addPTYSession(t, "bide-ts", "bide-timestamp")
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "bide-ts"})
-
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "bide-ts", TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	inMemory := h.sm.state.Sessions["bide-ts"].LastAttachedAt
@@ -4264,21 +4123,19 @@ func TestAttachSwitchSession(t *testing.T) {
 	h.addPTYSession(t, "braw-sw2", "bonnie-two")
 
 	// Attach to first session
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-sw1"})
-
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "braw-sw1", TerminalOwned: true})
 
 	// Attach to second session (should detach from first)
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-sw2"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-sw2", TerminalOwned: true})
 
-	env := h.expectType(t, "attached")
+	env := h.expectType(t, "terminal_owned_attached")
 
-	var info protocol.SessionInfo
+	var seed protocol.TerminalOwnedAttachSeedMsg
 
-	_ = protocol.DecodePayload(env, &info)
+	_ = protocol.DecodePayload(env, &seed)
 
-	if info.ID != "braw-sw2" {
-		t.Errorf("attached to %q, want %q", info.ID, "braw-sw2")
+	if seed.Session.ID != "braw-sw2" {
+		t.Errorf("attached to %q, want %q", seed.Session.ID, "braw-sw2")
 	}
 }
 
@@ -4441,7 +4298,7 @@ func newTestHarnessWithConfig(t *testing.T, cfg *config.Config) *testHarness {
 }
 
 // assertAttachAutoResumes verifies that attaching to a session in the given
-// non-running status auto-resumes it: the daemon returns an "attached" message
+// non-running status auto-resumes it: the daemon returns a terminal-owned attach seed
 // with running status and a live PTY.
 func assertAttachAutoResumes(t *testing.T, name string, status SessionStatus) {
 	t.Helper()
@@ -4469,16 +4326,16 @@ func assertAttachAutoResumes(t *testing.T, name string, status SessionStatus) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "s1"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "s1", TerminalOwned: true})
 
-	env := h.expectType(t, "attached")
+	env := h.expectType(t, "terminal_owned_attached")
 
-	var info protocol.SessionInfo
+	var seed protocol.TerminalOwnedAttachSeedMsg
 
-	_ = protocol.DecodePayload(env, &info)
+	_ = protocol.DecodePayload(env, &seed)
 
-	if info.Status != "running" {
-		t.Errorf("status = %q, want running", info.Status)
+	if seed.Session.Status != "running" {
+		t.Errorf("status = %q, want running", seed.Session.Status)
 	}
 
 	if ptySess, ok := h.sm.GetPTY("s1"); ok {
@@ -4517,7 +4374,7 @@ func assertAttachStatusError(t *testing.T, name string, status SessionStatus, wa
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "s1"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "s1", TerminalOwned: true})
 
 	env := h.expectType(t, "error")
 
@@ -5851,7 +5708,7 @@ func TestCoverAttachSessionCreating(t *testing.T) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar-creating"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar-creating", TerminalOwned: true})
 	h.expectError(t, "is being created")
 }
 
@@ -5865,7 +5722,7 @@ func TestCoverAttachSessionDeleting(t *testing.T) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar-deleting"})
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "haar-deleting", TerminalOwned: true})
 	h.expectError(t, "is being deleted")
 }
 

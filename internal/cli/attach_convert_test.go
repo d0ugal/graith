@@ -87,8 +87,8 @@ func TestAttachWithConvertRejectsRawAttachResponse(t *testing.T) {
 	}}
 
 	info, seed, attached, err := attachWithConvertSeed(c, "braw")
-	if attached || err == nil || err.Error() != "terminal-owned attach returned raw attached response" {
-		t.Fatalf("attachWithConvertSeed() = (%+v, %+v, %v, %v), want raw attached error", info, seed, attached, err)
+	if attached || err == nil || err.Error() != `unexpected response to attach: "attached"` {
+		t.Fatalf("attachWithConvertSeed() = (%+v, %+v, %v, %v), want unexpected response error", info, seed, attached, err)
 	}
 
 	if len(c.sends) != 1 {
@@ -285,19 +285,6 @@ func TestAttachWithConvertUnexpectedType(t *testing.T) {
 	_, _, attached, err := attachWithConvertSeed(c, "braw")
 	if attached || err == nil || !strings.Contains(err.Error(), "unexpected response to attach") {
 		t.Fatalf("attached=%v err=%v, want unexpected-attach error", attached, err)
-	}
-}
-
-// TestAttachWithConvertAttachedResponseError: a raw "attached" reply is rejected
-// after the CLI requested terminal-owned attach.
-func TestAttachWithConvertAttachedResponseError(t *testing.T) {
-	withDiscardOutput(t)
-
-	c := &scriptedConn{responses: []scriptedResp{okResp(typeEnv("attached"))}}
-
-	_, _, attached, err := attachWithConvertSeed(c, "braw")
-	if attached || err == nil || err.Error() != "terminal-owned attach returned raw attached response" {
-		t.Fatalf("attached=%v err=%v, want raw attached error", attached, err)
 	}
 }
 

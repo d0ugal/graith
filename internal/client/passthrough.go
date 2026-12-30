@@ -4,15 +4,11 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/d0ugal/graith/internal/config"
 	"github.com/d0ugal/graith/internal/protocol"
-	"golang.org/x/term"
 )
 
 type PassthroughResult int
@@ -289,7 +285,6 @@ type PassthroughOpts struct {
 	Info              *protocol.SessionInfo
 	StatusBar         *StatusBarCfg
 	TerminalOwnedSeed *protocol.TerminalOwnedAttachSeedMsg
-	TerminalOwned     bool
 	// Input is the effective, per-attached-session terminal gesture policy.
 	Input                 config.EffectiveInputConfig
 	OnTerminalOutput      func()
@@ -416,85 +411,6 @@ func waitTerminalOwnedSnapshotInterval(ctx context.Context, wait time.Duration) 
 	}
 }
 
-func (c *Client) RunPassthrough(ctx context.Context, opts PassthroughOpts) PassthroughResult {
-	if opts.TerminalOwnedSeed != nil {
-		return c.runTerminalOwnedPassthrough(ctx, opts)
-	}
-
-	fd := int(os.Stdin.Fd())
-
-	oldState, err := term.MakeRaw(fd)
-	if err != nil {
-		return ResultQuit
-	}
-	defer func() { _ = term.Restore(fd, oldState) }()
-
-	stdout := &syncWriter{w: os.Stdout}
-
-	var sb *statusBarState
-
-	// Read-only mode always shows a status bar as its persistent indicator, even
-	// when the status bar is otherwise disabled (issue #31).
-	if (opts.StatusBar != nil || opts.ReadOnly) && opts.Info != nil {
-		w, h := int(fallbackCols), int(fallbackRows)
-		if tw, th, err := term.GetSize(fd); err == nil {
-			w, h = tw, th
-		}
-
-		position := "bottom"
-		if opts.StatusBar != nil {
-			position = opts.StatusBar.Position
-		}
-
-		sb = &statusBarState{
-			sessionID: opts.SessionID,
-			info:      newStatusBarInfo(*opts.Info, 0, protocol.FleetSummary{}),
-			rows:      h,
-			cols:      w,
-			position:  position,
-			readOnly:  opts.ReadOnly,
-		}
-		_ = c.SendControl("resize", protocol.ResizeMsg{
-			Cols: uint16(w),     //nolint:gosec // G115: w is a terminal width (term.GetSize) or the small configured fallback
-			Rows: uint16(h - 1), //nolint:gosec // G115: h is a terminal height (term.GetSize) or the small configured fallback
-		})
-	}
-
-	sigCh := make(chan os.Signal, 1)
-
-	signal.Notify(sigCh, syscall.SIGWINCH)
-	defer signal.Stop(sigCh)
-
-	go func() {
-		ctx2, cancel := context.WithCancel(ctx)
-		defer cancel()
-
-		for {
-			select {
-			case <-ctx2.Done():
-				return
-			case <-sigCh:
-				if w, h, err := term.GetSize(fd); err == nil {
-					rows := uint16(h) //nolint:gosec // G115: terminal height from term.GetSize is a small non-negative int
-					if sb != nil {
-						sb.updateSize(h, w)
-						sb.setup(stdout)
-
-						rows = uint16(h - 1) //nolint:gosec // G115: terminal height from term.GetSize is a small non-negative int
-					}
-
-					_ = c.SendControl("resize", protocol.ResizeMsg{
-						Cols: uint16(w), //nolint:gosec // G115: terminal width from term.GetSize is a small non-negative int
-						Rows: rows,
-					})
-				}
-			}
-		}
-	}()
-
-	return c.runPassthroughLoop(ctx, opts, os.Stdin, stdout, sb)
-}
-
 type frameDemux struct {
 	dataCh    chan []byte
 	controlCh chan protocol.Envelope
@@ -550,16 +466,11 @@ func (c *Client) stopDemux(d *frameDemux) {
 	<-d.done
 }
 
-func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, stdin io.Reader, stdout io.Writer, sb *statusBarState) PassthroughResult {
+func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, stdin io.Reader, stdout io.Writer) PassthroughResult {
 	keys := opts.Keys
 
 	innerCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-
-	if sb != nil {
-		sb.setup(stdout)
-		defer sb.teardown(stdout)
-	}
 
 	prefixByte := keys.Prefix
 	if prefixByte == 0 {
@@ -613,7 +524,7 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 	demux := c.startDemux(innerCtx)
 
 	var snapshotRequester *terminalOwnedSnapshotRequester
-	if opts.TerminalOwned && opts.SessionID != "" {
+	if opts.SessionID != "" {
 		snapshotRequester = startTerminalOwnedSnapshotRequester(innerCtx, c, opts.SessionID)
 	}
 
@@ -652,17 +563,13 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 		ticker          *time.Ticker
 		statusSessionID string
 	)
-	if sb != nil {
-		statusSessionID = sb.sessionID
+	if opts.SessionID != "" {
 		ticker = time.NewTicker(refreshInterval)
 		tickerCh = ticker.C
-	} else if opts.terminalOwnedChrome != nil && opts.SessionID != "" {
-		statusSessionID = opts.SessionID
-		ticker = time.NewTicker(refreshInterval)
-		tickerCh = ticker.C
-	} else if opts.TerminalOwned && opts.SessionID != "" {
-		ticker = time.NewTicker(refreshInterval)
-		tickerCh = ticker.C
+
+		if opts.terminalOwnedChrome != nil {
+			statusSessionID = opts.SessionID
+		}
 	}
 
 	go func() {
@@ -676,79 +583,62 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 			select {
 			case <-innerCtx.Done():
 				return
-			case data := <-demux.dataCh:
-				if opts.TerminalOwned {
-					if opts.OnTerminalOutput != nil {
-						opts.OnTerminalOutput()
-					}
-
-					requestSnapshot(false)
-				} else {
-					_, _ = stdout.Write(data)
+			case <-demux.dataCh:
+				if opts.OnTerminalOutput != nil {
+					opts.OnTerminalOutput()
 				}
+
+				requestSnapshot(false)
 			case msg := <-demux.controlCh:
 				switch msg.Type {
 				case "detached":
 					setResult(ResultDetached)
 					return
 				case "screen_snapshot_response":
-					if opts.TerminalOwned {
-						var snap protocol.ScreenSnapshotResponseMsg
-						if protocol.DecodePayload(msg, &snap) == nil && snap.SessionID == opts.SessionID {
-							if terminalOwnedSnapshotViewportMismatch(&snap, opts.terminalOwnedViewport) {
-								snapshotBaseID = 0
-								snapshotDirty = true
-								snapshotForceFull = true
+					var snap protocol.ScreenSnapshotResponseMsg
+					if protocol.DecodePayload(msg, &snap) == nil && snap.SessionID == opts.SessionID {
+						if terminalOwnedSnapshotViewportMismatch(&snap, opts.terminalOwnedViewport) {
+							snapshotBaseID = 0
+							snapshotDirty = true
+							snapshotForceFull = true
 
-								c.sendTerminalOwnedViewportResize(opts.terminalOwnedViewport)
-							} else {
-								if opts.terminalOwnedInput != nil {
-									opts.terminalOwnedInput.updateSnapshot(&snap)
-								}
+							c.sendTerminalOwnedViewportResize(opts.terminalOwnedViewport)
+						} else {
+							if opts.terminalOwnedInput != nil {
+								opts.terminalOwnedInput.updateSnapshot(&snap)
+							}
 
-								writeTerminalOwnedScreenSnapshotWithChrome(stdout, &snap, opts.terminalOwnedChrome)
+							writeTerminalOwnedScreenSnapshotWithChrome(stdout, &snap, opts.terminalOwnedChrome)
 
-								if snap.SnapshotID != 0 {
-									snapshotBaseID = snap.SnapshotID
-								}
+							if snap.SnapshotID != 0 {
+								snapshotBaseID = snap.SnapshotID
 							}
 						}
+					}
 
-						snapshotPending = false
+					snapshotPending = false
 
-						if snapshotDirty {
-							snapshotDirty = false
+					if snapshotDirty {
+						snapshotDirty = false
 
-							requestSnapshot(false)
-						}
+						requestSnapshot(false)
 					}
 				case "error":
-					if opts.TerminalOwned && snapshotPending {
+					if snapshotPending {
 						snapshotPending = false
 						snapshotDirty = false
 					}
 				case "status_response":
-					if sb != nil || opts.terminalOwnedChrome != nil {
+					if opts.terminalOwnedChrome != nil {
 						var resp protocol.StatusResponseMsg
 						if protocol.DecodePayload(msg, &resp) == nil {
 							info := newStatusBarInfo(resp.Session, resp.UnreadCount, resp.Fleet)
-							if sb != nil {
-								sb.updateInfo(info)
-								sb.render(stdout)
-							}
-
-							if opts.terminalOwnedChrome != nil {
-								opts.terminalOwnedChrome.updateInfo(info)
-								opts.terminalOwnedChrome.renderTo(stdout)
-							}
+							opts.terminalOwnedChrome.updateInfo(info)
+							opts.terminalOwnedChrome.renderTo(stdout)
 						}
 					}
 				}
 			case <-tickerCh:
-				if sb != nil {
-					sb.render(stdout)
-				}
-
 				if opts.terminalOwnedChrome != nil {
 					opts.terminalOwnedChrome.renderTo(stdout)
 				}
@@ -759,9 +649,7 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 					})
 				}
 
-				if opts.TerminalOwned {
-					requestSnapshot(true)
-				}
+				requestSnapshot(true)
 			case <-opts.terminalRefresh:
 				requestSnapshot(true)
 			case <-demux.errCh:
@@ -801,7 +689,7 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 
 			chromeTranslated := false
 
-			if opts.TerminalOwned && opts.terminalOwnedChrome != nil {
+			if opts.terminalOwnedChrome != nil {
 				input = opts.terminalOwnedChrome.translateMouseInput(input)
 				n = len(input)
 				chromeTranslated = true
@@ -879,9 +767,7 @@ func (c *Client) runPassthroughLoop(ctx context.Context, opts PassthroughOpts, s
 
 					clearHelpBar(stdout)
 
-					if opts.TerminalOwned {
-						signalTerminalOwnedRefresh(opts.terminalRefresh)
-					}
+					signalTerminalOwnedRefresh(opts.terminalRefresh)
 
 					switch key {
 					case prefixByte:

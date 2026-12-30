@@ -19,7 +19,6 @@ const (
 	GeneratedFallbackPromptPrefix          = "You were created by "
 	TerminalOwnedAttachSeedNotReadyMessage = "terminal-owned attach seed is not ready; retry shortly"
 	TerminalOwnedAttachUnsupportedMessage  = "session does not provide terminal-owned attach output"
-	TerminalOwnedAttachRawResponseMessage  = "terminal-owned attach returned raw attached response"
 )
 
 func VersionCompatible(v string) bool {
@@ -156,10 +155,10 @@ type AttachMsg struct {
 	// watch a session without risk of injecting keystrokes (issue #31). The
 	// client also gates input locally; this is the server-side backstop.
 	ReadOnly bool `json:"read_only,omitempty"`
-	// TerminalOwned requests the terminal-owned attach handshake. The daemon
-	// replies with the "terminal_owned_attached" control type when it can
-	// seed the client with an atomic current-screen snapshot before live data
-	// frames resume; otherwise it returns an error.
+	// TerminalOwned is always set by the client and ignored by the daemon,
+	// which only supports terminal-owned attach. A protocol 3 daemon that is
+	// still running from before a gr upgrade needs it, so keep sending it until
+	// the next major protocol version.
 	TerminalOwned bool `json:"terminal_owned,omitempty"`
 }
 

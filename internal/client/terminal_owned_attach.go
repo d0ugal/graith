@@ -14,7 +14,9 @@ import (
 	"golang.org/x/term"
 )
 
-func (c *Client) runTerminalOwnedPassthrough(ctx context.Context, opts PassthroughOpts) PassthroughResult {
+// RunPassthrough attaches the terminal to the session described by
+// opts.TerminalOwnedSeed, which is required. It closes the connection on return.
+func (c *Client) RunPassthrough(ctx context.Context, opts PassthroughOpts) PassthroughResult {
 	fd := int(os.Stdin.Fd())
 
 	oldState, err := term.MakeRaw(fd)
@@ -78,20 +80,15 @@ func (c *Client) runTerminalOwnedPassthrough(ctx context.Context, opts Passthrou
 	writeTerminalOwnedAttachSeedWithChrome(stdout, opts.TerminalOwnedSeed, chrome)
 	seedSnapshotID := opts.TerminalOwnedSeed.Snapshot.SnapshotID
 
-	if opts.TerminalOwnedSeed != nil {
-		inputRouter.updateSnapshot(&opts.TerminalOwnedSeed.Snapshot)
-	}
+	inputRouter.updateSnapshot(&opts.TerminalOwnedSeed.Snapshot)
 
-	opts.StatusBar = nil
-	opts.TerminalOwnedSeed = nil
-	opts.TerminalOwned = true
 	opts.terminalOwnedChrome = chrome
 	opts.terminalOwnedInput = inputRouter
 	opts.terminalRefresh = refreshCh
 	opts.terminalOwnedSnapshotID = seedSnapshotID
 	opts.terminalOwnedViewport = viewport
 
-	return c.runPassthroughLoop(ctx, opts, os.Stdin, stdout, nil)
+	return c.runPassthroughLoop(ctx, opts, os.Stdin, stdout)
 }
 
 func (c *Client) sendTerminalOwnedResize(fd int, chrome *terminalOwnedAttachChrome, refreshCh chan<- struct{}, viewport *terminalOwnedAttachViewport) {

@@ -1,8 +1,8 @@
 package daemon
 
 import (
-	"bytes"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,7 +12,7 @@ import (
 
 // addEchoPTYSession registers a running PTY session whose command echoes stdin
 // back to stdout (`cat`), so a test can observe whether client input actually
-// reached the PTY: forwarded input comes back as a data frame, dropped input
+// reached the PTY: forwarded input triggers a repaint-hint data frame, dropped input
 // produces nothing.
 func (h *testHarness) addEchoPTYSession(t *testing.T, id, name string) {
 	t.Helper()
@@ -81,15 +81,15 @@ func TestReadOnlyAttachDropsInput(t *testing.T) {
 	h := newTestHarness(t)
 	h.addEchoPTYSession(t, "dreich-ro", "dreich-observer")
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "dreich-ro", ReadOnly: true})
-	h.readControlMsg(t) // attached
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "dreich-ro", ReadOnly: true, TerminalOwned: true})
+	h.readControlMsg(t) // terminal_owned_attached
 
 	if err := h.writer.WriteFrame(protocol.ChannelData, []byte("scunner\n")); err != nil {
 		t.Fatal(err)
 	}
 
-	if data, ok := h.readDataFrameTimeout(t, 500*time.Millisecond); ok {
-		t.Fatalf("read-only attach forwarded input to the PTY (got echo %q)", data)
+	if _, ok := h.readDataFrameTimeout(t, 500*time.Millisecond); ok {
+		t.Fatal("read-only attach forwarded input to the PTY (got a repaint hint)")
 	}
 
 	// The handler must still be alive after dropping the input.
@@ -105,26 +105,28 @@ func TestReadWriteAttachForwardsInput(t *testing.T) {
 	h := newTestHarness(t)
 	h.addEchoPTYSession(t, "braw-rw", "braw-driver")
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-rw"})
-	h.readControlMsg(t) // attached
+	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "braw-rw", TerminalOwned: true})
+	h.readControlMsg(t) // terminal_owned_attached
 
 	if err := h.writer.WriteFrame(protocol.ChannelData, []byte("bonnie\n")); err != nil {
 		t.Fatal(err)
 	}
 
-	data, ok := h.readDataFrameTimeout(t, 2*time.Second)
+	if _, ok := h.readDataFrameTimeout(t, 2*time.Second); !ok {
+		t.Fatal("read-write attach did not forward input to the PTY (no repaint hint)")
+	}
+
+	ptySess, ok := h.sm.GetPTY("braw-rw")
 	if !ok {
-		t.Fatal("read-write attach did not forward input to the PTY (no echo)")
+		t.Fatal("missing PTY session")
 	}
 
-	if !bytes.Contains(data, []byte("bonnie")) {
-		// The echo may arrive in chunks; drain a little more before failing.
-		if more, ok := h.readDataFrameTimeout(t, time.Second); ok {
-			data = append(data, more...)
-		}
+	output, ok := outputCapability(ptySess)
+	if !ok {
+		t.Fatal("PTY session does not provide output")
 	}
 
-	if !bytes.Contains(data, []byte("bonnie")) {
-		t.Fatalf("expected echoed input, got %q", data)
+	if preview := output.ScreenPreview(); !strings.Contains(preview, "bonnie") {
+		t.Fatalf("screen = %q, want echoed input", preview)
 	}
 }

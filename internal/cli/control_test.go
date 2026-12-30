@@ -212,14 +212,14 @@ func TestControlOp(t *testing.T) {
 }
 
 func TestAttachDecode(t *testing.T) {
-	t.Run("rejects raw attached response", func(t *testing.T) {
+	t.Run("rejects unexpected response", func(t *testing.T) {
 		info := protocol.SessionInfo{ID: "old"}
 		want := protocol.SessionInfo{ID: "braw", Name: "bonnie"}
 		c := &scriptedConn{responses: []scriptedResp{okResp(payloadEnv("attached", want))}}
 
 		gotSeed, err := attachDecodeSeed(c, "braw", &info)
-		if err == nil || err.Error() != "terminal-owned attach returned raw attached response" {
-			t.Fatalf("attachDecodeSeed() = (%+v, %v), want raw attached error", gotSeed, err)
+		if err == nil || err.Error() != `unexpected response to attach: "attached"` {
+			t.Fatalf("attachDecodeSeed() = (%+v, %v), want unexpected response error", gotSeed, err)
 		}
 
 		if info.ID != "old" {

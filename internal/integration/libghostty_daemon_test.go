@@ -340,7 +340,7 @@ func TestLibghosttyDaemonLifecycle(t *testing.T) {
 	}
 
 	attach := h.connect()
-	mustControl(t, attach, "attach", protocol.AttachMsg{SessionID: info.ID}, "attached")
+	mustControl(t, attach, "attach", protocol.AttachMsg{SessionID: info.ID, TerminalOwned: true}, "terminal_owned_attached")
 
 	if err := attach.send("resize", protocol.ResizeMsg{Cols: 96, Rows: 28}); err != nil {
 		t.Fatal("send native resize failed")

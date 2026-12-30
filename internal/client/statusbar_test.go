@@ -1,7 +1,6 @@
 package client
 
 import (
-	"bytes"
 	"image/color"
 	"strings"
 	"testing"
@@ -134,26 +133,6 @@ func TestFormatReadOnlyLineNarrow(t *testing.T) {
 	line := formatReadOnlyLine(info, 20)
 	if w := lipgloss.Width(line); w > 20 {
 		t.Errorf("expected width <= 20, got %d", w)
-	}
-}
-
-// TestStatusBarRenderReadOnly verifies the status bar renders the read-only
-// indicator (not the normal status line) when readOnly is set.
-func TestStatusBarRenderReadOnly(t *testing.T) {
-	sb := &statusBarState{
-		info:     statusBarInfo{name: "canny-observer", agent: "claude", status: "running"},
-		rows:     24,
-		cols:     80,
-		position: "bottom",
-		readOnly: true,
-	}
-
-	var buf bytes.Buffer
-
-	sb.render(&buf)
-
-	if !strings.Contains(buf.String(), "READ-ONLY") {
-		t.Errorf("expected read-only indicator in rendered bar, got %q", buf.String())
 	}
 }
 
@@ -538,105 +517,5 @@ func TestStyledStatus_Branches(t *testing.T) {
 				t.Errorf("styledStatus(%q) bold = %v, want %v", tc.status, style.GetBold(), tc.wantBold)
 			}
 		})
-	}
-}
-
-// --- statusBarState: barRow / scrollRegion for both positions ---
-
-func TestStatusBarState_BarRowAndScrollRegion(t *testing.T) {
-	bottom := &statusBarState{rows: 24, cols: 80, position: "bottom"}
-	if bottom.barRow() != 24 {
-		t.Errorf("bottom barRow = %d, want 24", bottom.barRow())
-	}
-
-	if got := bottom.scrollRegion(); got != "\x1b[1;23r" {
-		t.Errorf("bottom scrollRegion = %q, want \\x1b[1;23r", got)
-	}
-
-	top := &statusBarState{rows: 24, cols: 80, position: "top"}
-	if top.barRow() != 1 {
-		t.Errorf("top barRow = %d, want 1", top.barRow())
-	}
-
-	if got := top.scrollRegion(); got != "\x1b[2;24r" {
-		t.Errorf("top scrollRegion = %q, want \\x1b[2;24r", got)
-	}
-}
-
-// --- statusBarState: render / setup / teardown write escape sequences ---
-
-func TestStatusBarState_RenderWritesLine(t *testing.T) {
-	sb := &statusBarState{rows: 24, cols: 80, position: "bottom"}
-	sb.updateInfo(statusBarInfo{name: "braw", agent: "claude", status: "running"})
-
-	var buf bytes.Buffer
-	sb.render(&buf)
-
-	out := buf.String()
-	if !strings.Contains(out, "braw") {
-		t.Errorf("render output should include the session name: %q", out)
-	}
-	// Save/restore cursor sequences frame the write.
-	if !strings.Contains(out, "\x1b7") || !strings.Contains(out, "\x1b8") {
-		t.Errorf("render should save/restore cursor, got %q", out)
-	}
-}
-
-func TestStatusBarState_SetupBottomAndTop(t *testing.T) {
-	bottom := &statusBarState{rows: 24, cols: 80, position: "bottom"}
-	bottom.updateInfo(statusBarInfo{name: "canny", status: "running"})
-
-	var b1 bytes.Buffer
-	bottom.setup(&b1)
-
-	if !strings.Contains(b1.String(), "\x1b[1;23r") {
-		t.Errorf("bottom setup should emit its scroll region, got %q", b1.String())
-	}
-
-	top := &statusBarState{rows: 24, cols: 80, position: "top"}
-	top.updateInfo(statusBarInfo{name: "bonnie", status: "running"})
-
-	var b2 bytes.Buffer
-	top.setup(&b2)
-
-	out := b2.String()
-	if !strings.Contains(out, "\x1b[2;24r") {
-		t.Errorf("top setup should emit its scroll region, got %q", out)
-	}
-	// Top position also positions the cursor at row 2.
-	if !strings.Contains(out, "\x1b[2;1H") {
-		t.Errorf("top setup should home the cursor below the bar, got %q", out)
-	}
-}
-
-func TestStatusBarState_Teardown(t *testing.T) {
-	sb := &statusBarState{rows: 24, cols: 80, position: "bottom"}
-
-	var buf bytes.Buffer
-	sb.teardown(&buf)
-
-	out := buf.String()
-	// Clears the bar row and resets the scroll region.
-	if !strings.Contains(out, "\x1b[24;1H") || !strings.Contains(out, "\x1b[2K") || !strings.Contains(out, "\x1b[r") {
-		t.Errorf("teardown should clear the row and reset scroll region, got %q", out)
-	}
-}
-
-// --- statusBarState: mutators are reflected in render ---
-
-func TestStatusBarState_UpdateSize(t *testing.T) {
-	sb := &statusBarState{position: "bottom"}
-	sb.updateSize(40, 100)
-
-	sb.mu.Lock()
-	rows, cols := sb.rows, sb.cols
-	sb.mu.Unlock()
-
-	if rows != 40 || cols != 100 {
-		t.Errorf("updateSize set rows=%d cols=%d, want 40/100", rows, cols)
-	}
-
-	if sb.barRow() != 40 {
-		t.Errorf("barRow after resize = %d, want 40", sb.barRow())
 	}
 }

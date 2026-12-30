@@ -361,8 +361,8 @@ func TestRunRemoteAttachRejectsRawAttachResponse(t *testing.T) {
 	}
 
 	err := runRemoteAttach(&client.RemoteHost{Host: "ben.tailnet.ts.net"}, nil, "braw")
-	if err == nil || err.Error() != protocol.TerminalOwnedAttachRawResponseMessage {
-		t.Fatalf("runRemoteAttach() err = %v, want raw attached rejection", err)
+	if err == nil || err.Error() != `unexpected response to attach: "attached"` {
+		t.Fatalf("runRemoteAttach() err = %v, want unexpected response error", err)
 	}
 
 	if got, want := fake.sentTypes(), []string{"list", "attach"}; !equalStrings(got, want) {

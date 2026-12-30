@@ -131,8 +131,7 @@ func TestOrchestratorAttentionStaleAttachClearsAndNotifiesOnce(t *testing.T) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	stored := h.sm.state.OrchestratorAttention
@@ -159,8 +158,7 @@ func TestOrchestratorAttentionStaleAttachClearsAndNotifiesOnce(t *testing.T) {
 
 	h.sendControl(t, "detach", protocol.DetachedMsg{})
 	h.expectType(t, "detached")
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", TerminalOwned: true})
 
 	msgs, err = h.sm.messages.Read("inbox:orch", "", false, "")
 	if err != nil {
@@ -189,8 +187,7 @@ func TestOrchestratorAttentionReadOnlyAttachDoesNotClear(t *testing.T) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch", ReadOnly: true})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", ReadOnly: true, TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	stored := h.sm.state.OrchestratorAttention
@@ -211,8 +208,7 @@ func TestOrchestratorAttentionReadOnlyAttachDoesNotClear(t *testing.T) {
 
 	h.sendControl(t, "detach", protocol.DetachedMsg{})
 	h.expectType(t, "detached")
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	stored = h.sm.state.OrchestratorAttention
@@ -246,8 +242,7 @@ func TestOrchestratorAttentionFreshAttachClearsWithoutPrompt(t *testing.T) {
 	}
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", TerminalOwned: true})
 
 	h.sm.mu.RLock()
 	stored := h.sm.state.OrchestratorAttention
@@ -277,8 +272,7 @@ func TestOrchestratorAttentionSetWhileUserAttachedDoesNotPersist(t *testing.T) {
 	h.sm.tokenIndex["tok-orch"] = "orch"
 	h.sm.mu.Unlock()
 
-	h.sendControl(t, "attach", protocol.AttachMsg{SessionID: "orch"})
-	h.expectType(t, "attached")
+	h.attach(t, protocol.AttachMsg{SessionID: "orch", TerminalOwned: true})
 
 	h.sendControlWithToken(t, "orchestrator_attention", protocol.OrchestratorAttentionMsg{
 		Text:    "Need release decision",

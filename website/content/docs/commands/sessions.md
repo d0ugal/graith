@@ -169,11 +169,11 @@ notification, or image protocols.
 | `-y, --yes` | Skip the convert-to-interactive confirmation when attaching to a headless session |
 | `--read-only` | Observe without sending input: stream output but block the keyboard |
 
-Attached output is bounded per client. Raw attach and `gr logs -f` keep exact
-bytes, coalesce adjacent queued chunks, and buffer until a slow client's queue
+Attached output is bounded per client. `gr logs -f` keeps exact
+bytes, coalesces adjacent queued chunks, and buffers until a slow client's queue
 reaches 1 MiB or 16,384 chunks. The daemon disconnects a client whose queue
 overflows or whose queued write cannot complete within 2 seconds, while the
-session keeps draining output. Terminal-owned attach coalesces live
+session keeps draining output. Attach coalesces live
 output into repaint hints and refreshes from screen snapshots.
 
 ### Read-only attach

@@ -113,20 +113,20 @@ func TestAdoptCurrentRejectsRawAttachResponse(t *testing.T) {
 	}}
 
 	err := l.adoptCurrent(nc)
-	if err == nil || !strings.Contains(err.Error(), "raw attached response") {
-		t.Fatalf("adoptCurrent() error = %v, want raw attached rejection", err)
+	if err == nil || !strings.Contains(err.Error(), `unexpected response to attach: "attached"`) {
+		t.Fatalf("adoptCurrent() error = %v, want unexpected response error", err)
 	}
 
 	if l.c != old {
-		t.Fatal("adoptCurrent installed the raw attach connection after seed failure")
+		t.Fatal("adoptCurrent installed the connection after seed failure")
 	}
 
 	if nc.closed != 1 {
-		t.Fatalf("raw attach connection closed %d times, want 1", nc.closed)
+		t.Fatalf("connection closed %d times, want 1", nc.closed)
 	}
 
 	if l.opts.TerminalOwnedSeed != nil {
-		t.Fatal("terminal-owned seed was populated after raw attach rejection")
+		t.Fatal("terminal-owned seed was populated after a failed attach")
 	}
 }
 

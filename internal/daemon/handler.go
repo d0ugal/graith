@@ -518,44 +518,21 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 					continue
 				}
 
-				terminalOwnedRequested := a.TerminalOwned
+				atomicOutput, ok := output.(atomicAttachOutput)
+				if !ok {
+					sendControl("error", protocol.ErrorMsg{Message: protocol.TerminalOwnedAttachUnsupportedMessage})
 
-				var atomicOutput atomicAttachOutput
-				if terminalOwnedRequested {
-					atomicOutput, ok = output.(atomicAttachOutput)
-					if !ok {
-						sendControl("error", protocol.ErrorMsg{Message: protocol.TerminalOwnedAttachUnsupportedMessage})
-
-						continue
-					}
+					continue
 				}
 
-				var (
-					dataWriter  attachOutputWriter
-					gatedWriter *gatedDataWriter
-				)
-
-				if terminalOwnedRequested {
-					liveDataWriter := newAttachDataWriter(attachDataWriterConfig{
-						SessionID: a.SessionID,
-						Writer:    writer,
-						Conn:      conn,
-						Log:       log,
-						Mode:      attachOutputCoalesced,
-						Telemetry: sm.attachOutputTelemetry(),
-					})
-					gatedWriter = newGatedDataWriter(liveDataWriter)
-					dataWriter = gatedWriter
-				} else {
-					dataWriter = newAttachDataWriter(attachDataWriterConfig{
-						SessionID: a.SessionID,
-						Writer:    writer,
-						Conn:      conn,
-						Log:       log,
-						Mode:      attachOutputRaw,
-						Telemetry: sm.attachOutputTelemetry(),
-					})
-				}
+				dataWriter := newGatedDataWriter(newAttachDataWriter(attachDataWriterConfig{
+					SessionID: a.SessionID,
+					Writer:    writer,
+					Conn:      conn,
+					Log:       log,
+					Mode:      attachOutputCoalesced,
+					Telemetry: sm.attachOutputTelemetry(),
+				}))
 
 				registerAttach := func() {
 					attachedSessionID = a.SessionID
@@ -597,53 +574,38 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 				sess, _ := sm.Get(a.SessionID)
 				info := toSessionInfo(sess, sm.Config(), sm.getHookReport(sess.ID))
 
-				if terminalOwnedRequested {
-					snapshot := atomicOutput.AttachWithScreenSnapshot(gatedWriter)
-					seed := protocol.TerminalOwnedAttachSeedMsg{
-						Session:  info,
-						Snapshot: screenSnapshotResponse(a.SessionID, snapshot),
-						History:  terminalHistoryResponse(snapshot.History),
-					}
-					trimTerminalOwnedAttachSeedHistory(&seed)
+				snapshot := atomicOutput.AttachWithScreenSnapshot(dataWriter)
+				seed := protocol.TerminalOwnedAttachSeedMsg{
+					Session:  info,
+					Snapshot: screenSnapshotResponse(a.SessionID, snapshot),
+					History:  terminalHistoryResponse(snapshot.History),
+				}
+				trimTerminalOwnedAttachSeedHistory(&seed)
 
-					if seed.Snapshot.Frame == "" {
-						output.DetachWriter(dataWriter)
-						dataWriter.Close()
+				if seed.Snapshot.Frame == "" {
+					output.DetachWriter(dataWriter)
+					dataWriter.Close()
 
-						sendControl("error", protocol.ErrorMsg{Message: protocol.TerminalOwnedAttachSeedNotReadyMessage})
-
-						continue
-					}
-
-					if err := writeControlResult("terminal_owned_attached", seed, defaultAttachOutputWriteTimeout); err != nil {
-						gatedWriter.Discard()
-						output.DetachWriter(dataWriter)
-						dataWriter.Close()
-
-						continue
-					}
-
-					registerAttach()
-
-					if err := gatedWriter.Release(); err != nil {
-						log.Debug("terminal-owned attach live-output release failed", "session", a.SessionID, "err", err)
-
-						_ = conn.Close()
-					}
+					sendControl("error", protocol.ErrorMsg{Message: protocol.TerminalOwnedAttachSeedNotReadyMessage})
 
 					continue
 				}
 
-				// Direct protocol clients that do not request terminal-owned attach
-				// still consume the raw PTY byte stream.
-				registerAttach()
-				sendControl("attached", info)
+				if err := writeControlResult("terminal_owned_attached", seed, defaultAttachOutputWriteTimeout); err != nil {
+					dataWriter.Discard()
+					output.DetachWriter(dataWriter)
+					dataWriter.Close()
 
-				if tail, err := output.ScrollbackFile().Tail(sm.Config().Limits.LogLinesOrDefault()); err == nil && len(tail) > 0 {
-					_ = writeAttachDataFrame(writer, tail)
+					continue
 				}
 
-				output.Attach(dataWriter)
+				registerAttach()
+
+				if err := dataWriter.Release(); err != nil {
+					log.Debug("terminal-owned attach live-output release failed", "session", a.SessionID, "err", err)
+
+					_ = conn.Close()
+				}
 
 			case "attach_convert":
 				//nolint:contextcheck // session-lifecycle work is intentionally detached from the client connection: it uses its own bounded background timeouts so it survives client disconnect, not the request ctx.
@@ -1311,19 +1273,6 @@ func (w *safeFrameWriter) WriteFrameWithDeadline(channel byte, payload []byte, t
 	}
 
 	return w.writer.WriteFrame(channel, payload)
-}
-
-// frameDataWriter adapts a safeFrameWriter into an io.Writer that sends data frames.
-type frameDataWriter struct {
-	writer *safeFrameWriter
-}
-
-func (w *frameDataWriter) Write(p []byte) (int, error) {
-	if err := w.writer.WriteFrame(protocol.ChannelData, p); err != nil {
-		return 0, err
-	}
-
-	return len(p), nil
 }
 
 func screenSnapshotResponse(sessionID string, snap grpty.ScreenCapture) protocol.ScreenSnapshotResponseMsg {

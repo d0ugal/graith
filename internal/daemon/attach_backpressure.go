@@ -412,15 +412,6 @@ func (w *boundedAttachDataWriter) nextPayload() (attachOutputChunk, bool) {
 	return chunk, true
 }
 
-func writeAttachDataFrame(writer *safeFrameWriter, p []byte) error {
-	filtered := grpty.FilterAttachOutput(p)
-	if len(filtered) == 0 {
-		return nil
-	}
-
-	return writer.WriteFrameWithDeadline(protocol.ChannelData, filtered, defaultAttachOutputWriteTimeout)
-}
-
 // gatedDataWriter is used only for terminal-owned attach seeding. It suppresses
 // live output until the initial snapshot reaches the client, then emits at most
 // one repaint hint for any output that arrived while the seed was in flight.

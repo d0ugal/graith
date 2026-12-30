@@ -217,7 +217,7 @@ always valid UTF-8. (This differs from `[limits]` byte caps such as
 
 **`history_rows`** is the requested formatted terminal-owned scrollback depth for interactive scroll mode in new and adopted PTY sessions. It is read when the PTY backend is created, so already-running sessions keep their existing history cap until respawn or adoption. The native terminal backend clamps it to at most 2,000 rows and about 256 Ki terminal cells, so very wide terminals may retain fewer rows.
 
-`history_rows` replaces the old behavior where `[limits].log_lines` also set interactive PTY history depth. This is not backwards compatible for users who raised `limits.log_lines` only to scroll further in `gr attach`: set `[terminal].history_rows` instead. `limits.log_lines` now controls `gr logs` and raw attach replay/fallback only.
+`history_rows` replaces the old behavior where `[limits].log_lines` also set interactive PTY history depth. This is not backwards compatible for users who raised `limits.log_lines` only to scroll further in `gr attach`: set `[terminal].history_rows` instead. `limits.log_lines` now controls `gr logs` only.
 
 The fallback terminal geometry (used when graith can't read the real size, e.g. piped output) and the raw per-session scrollback log cap are session-lifecycle settings — see [`[lifecycle]`]({{< relref "/docs/configuration/sessions.md" >}}) (`default_cols`, `default_rows`, `max_log_bytes`). The client's not-a-TTY fallback follows the same `[lifecycle]` defaults, for a single source of truth.
 
