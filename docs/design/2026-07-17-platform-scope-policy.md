@@ -2,7 +2,7 @@
 title: "Design Doc: Design-linked frontend platform scope"
 authors: Dougal Matthews
 created: 2026-07-17
-status: Implemented
+status: Implemented (retired: desktop and mobile apps removed 2026-12-30)
 reviewers: (none yet)
 informed: (TBD)
 ---

@@ -2,7 +2,7 @@
 title: "Design Doc: Universal (iOS + macOS) App with Tailscale Remote Control"
 authors: Dougal Matthews
 created: 2026-07-07
-status: Draft
+status: Implemented (retired: desktop and mobile apps removed 2026-12-30)
 reviewers: (none yet)
 informed: (TBD)
 issue: 628

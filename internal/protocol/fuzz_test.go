@@ -183,40 +183,6 @@ func TestProtocolFuzzPayloadTargetsCoverRegisteredTypes(t *testing.T) {
 	}
 }
 
-func TestProtocolManifestFieldNamesAreStable(t *testing.T) {
-	manifest, err := BuildManifest()
-	if err != nil {
-		t.Fatalf("BuildManifest: %v", err)
-	}
-
-	manifestTypes := make(map[string]bool, len(manifest.Types))
-	for _, mt := range manifest.Types {
-		if strings.TrimSpace(mt.Name) == "" {
-			t.Fatal("manifest contains a type with an empty name")
-		}
-
-		manifestTypes[mt.Name] = true
-	}
-
-	for _, mt := range manifest.Types {
-		seenFields := map[string]bool{}
-
-		for _, field := range mt.Fields {
-			if strings.TrimSpace(field.Name) == "" {
-				t.Errorf("%s has a manifest field with an empty JSON name", mt.Name)
-			}
-
-			if seenFields[field.Name] {
-				t.Errorf("%s has duplicate manifest field %q", mt.Name, field.Name)
-			}
-
-			seenFields[field.Name] = true
-
-			assertProtocolManifestFieldType(t, mt.Name+"."+field.Name, field.Type, manifestTypes)
-		}
-	}
-}
-
 const (
 	maxFuzzMessageTypeBytes = 128
 	maxFuzzPayloadBytes     = 32 * 1024
@@ -518,36 +484,6 @@ func protocolFuzzSampleValue(rt reflect.Type, depth int) reflect.Value {
 	}
 }
 
-func assertProtocolManifestFieldType(t *testing.T, fieldPath string, fieldType FieldType, manifestTypes map[string]bool) {
-	t.Helper()
-
-	if strings.TrimSpace(fieldType.Kind) == "" {
-		t.Errorf("%s has an empty manifest field kind", fieldPath)
-	}
-
-	switch fieldType.Kind {
-	case "array":
-		if fieldType.Elem == nil {
-			t.Errorf("%s array field has no element type", fieldPath)
-			return
-		}
-
-		assertProtocolManifestFieldType(t, fieldPath+"[]", *fieldType.Elem, manifestTypes)
-	case "object":
-		if strings.TrimSpace(fieldType.Ref) == "" {
-			t.Errorf("%s object field has an empty ref", fieldPath)
-			return
-		}
-
-		if !manifestTypes[fieldType.Ref] {
-			t.Errorf("%s object field references unregistered manifest type %q", fieldPath, fieldType.Ref)
-		}
-	case "bool", "float", "int", "map", "raw", "string":
-	default:
-		t.Errorf("%s has unsupported manifest field kind %q", fieldPath, fieldType.Kind)
-	}
-}
-
 func isProtocolFuzzUpper(c byte) bool {
 	return c >= 'A' && c <= 'Z'
 }
@@ -566,4 +502,28 @@ func toProtocolFuzzLower(c byte) byte {
 	}
 
 	return c
+}
+
+// jsonKey resolves a field's wire name and whether it carries omitempty. skip is
+// true for `json:"-"`.
+func jsonKey(f reflect.StructField) (name string, omitempty, skip bool) {
+	tag := f.Tag.Get("json")
+	if tag == "-" {
+		return "", false, true
+	}
+
+	parts := strings.Split(tag, ",")
+
+	name = parts[0]
+	if name == "" {
+		name = f.Name // Go default: the field name
+	}
+
+	for _, opt := range parts[1:] {
+		if opt == "omitempty" {
+			omitempty = true
+		}
+	}
+
+	return name, omitempty, false
 }

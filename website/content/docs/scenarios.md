@@ -9,7 +9,7 @@ draft: false
 
 Scenarios are declarative multi-session orchestration. A TOML file defines a group of related sessions — each with its own repo, agent, role, startup prompt, and optional tracked task — and `gr scenario start` creates them atomically as a coordinated fleet.
 
-You operate scenarios through the `gr scenario` commands and orchestrator sessions; see [In the GUI](#in-the-gui) for app support.
+You operate scenarios through the `gr scenario` commands and orchestrator sessions.
 
 ## When to use scenarios
 
@@ -616,16 +616,6 @@ A second durable dispatch marker is written immediately before process work. Aft
 Daemon cancellation reaches retries waiting on scenario serialization or a launch slot, and is checked again immediately before spawning. A restart that finds a scenario reserve record whose atomic startup never reached policy activation marks it a visible terminal startup failure rather than retrying a partial fleet. Completed policy todo contracts are exempt from todo retention until the daemon has durably recorded the policy outcome.
 
 Quorum completion is terminal but non-destructive: graith records the outcome without stopping or deleting remaining workers. Required members must all succeed even if enough optional members reached the numerical quorum. Optional exhaustion doesn't fail the scenario by itself; with `on_exhausted = "fail"`, it fails once the successful and still-eligible members together can no longer reach the configured quorum.
-
-## In the GUI
-
-The macOS and iOS apps surface running scenarios through the shared session layer:
-
-- **Scenarios view** — a toolbar button (badged with the running-scenario count) opens a list of every scenario on the connected daemons, showing each one's goal, status, and member sessions with role, task, and `done/total` progress.
-- **Sidebar grouping** — a **SCENARIOS** section at the top of the sidebar groups each scenario's members together, so a fleet reads as a unit rather than scattered across repo groups. Tapping a member selects it.
-- **Lifecycle actions** — the user-authorized **stop**, **resume**, and **delete** actions are available from the scenarios view and the sidebar context menu.
-
-`start` and `add` stay CLI-only: the daemon scopes them to the scenario's orchestrator *session*, which the GUI (a user client) isn't.
 
 ## Constraints
 

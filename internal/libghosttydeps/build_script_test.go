@@ -15,17 +15,17 @@ func TestAppleBuildScriptReplacesStaleFrameworkInReusableWorkdir(t *testing.T) {
 
 	root := t.TempDir()
 
-	shared := filepath.Join(root, "gui", "shared")
-	if err := os.MkdirAll(shared, 0o750); err != nil {
+	scripts := filepath.Join(root, "scripts")
+	if err := os.MkdirAll(scripts, 0o750); err != nil {
 		t.Fatal(err)
 	}
 
-	script, err := os.ReadFile(filepath.Join(sourceRoot, "gui", "shared", "build-libghostty.sh"))
+	script, err := os.ReadFile(filepath.Join(sourceRoot, "scripts", "build-libghostty-apple.sh"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	buildScript := filepath.Join(shared, "build-libghostty.sh")
+	buildScript := filepath.Join(scripts, "build-libghostty-apple.sh")
 	if err := os.WriteFile(buildScript, script, 0o755); err != nil { //nolint:gosec // executable test fixture
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ exit 1
 		t.Fatalf("build script failed: %v\n%s", err, output)
 	}
 
-	marker := filepath.Join(shared, "Libraries", "libghostty-vt.xcframework", "marker")
+	marker := filepath.Join(root, "third_party", "libghostty", "lib", "libghostty-vt.xcframework", "marker")
 
 	data, err := os.ReadFile(marker)
 	if err != nil {

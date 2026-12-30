@@ -21,11 +21,6 @@ and lifecycle semantics must be updated here with the implementation.
 - Avoid volatile inventory counts or implementation details that will drift
   without changing user behavior.
 
-`website/content/docs/capabilities.md` contains a generated marker-delimited
-region. Change `internal/capabilities/capabilities.json` and regenerate it from
-the repository root with `go test ./internal/capabilities -update`; never edit
-the generated region by hand.
-
 ## Verify
 
 From the repository root, run:

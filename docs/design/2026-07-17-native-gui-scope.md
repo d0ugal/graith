@@ -2,7 +2,7 @@
 title: "Design Doc: Focus the native GUIs on interactive session work"
 authors: Dougal Matthews
 created: 2026-07-17
-status: Implemented (v1)
+status: Implemented (retired: desktop and mobile apps removed 2026-12-30)
 reviewers: (none yet)
 informed: (TBD)
 ---

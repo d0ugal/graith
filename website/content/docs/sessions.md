@@ -315,8 +315,6 @@ rightmost field, with overflow like `+2`, so label context is visible without
 duplicating the grouped Labels view; the field is width-limited and elided
 before higher-priority row details. The selected-session details panel shows the
 session's labels with the same stable colors.
-The macOS and iOS sidebars use the same shared label filter and expose label
-fields when creating or editing a session.
 
 ## Scrollback
 

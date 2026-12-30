@@ -55,11 +55,6 @@ The `gr` CLI handles this transparently:
 
 - **Inside a session**, `GRAITH_TOKEN` takes precedence — the caller is that session.
 - **Outside a session** (user at a terminal), `gr` reads and sends `human.token` — the caller is the user.
-The macOS app uses the same credential for its **This Mac** connection,
-resolving `human.token` from the active profile's data directory and re-reading
-it per connection, so an app opened before the daemon recovers without
-relaunching. Local access uses no device pairing — that's only for **Add Host**
-over the tailnet.
 
 An agent that unsets `GRAITH_TOKEN` still can't masquerade as the user, since
 the sandbox excludes those files. Disable Graith's sandbox and your agent-native

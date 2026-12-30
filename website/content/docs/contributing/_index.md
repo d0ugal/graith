@@ -57,19 +57,12 @@ go test -fuzz=FuzzStripANSI ./internal/detector/
 
 ### Coverage
 
-The `Coverage` workflow measures Go and Swift coverage per PR, posting a comment (overall % plus a Go delta vs base) — no third-party service. Go report locally:
+The `Coverage` workflow measures Go coverage per PR, posting a comment (overall % plus a Go delta vs base) — no third-party service. Go report locally:
 
 ```bash
 go test -coverprofile=coverage.txt ./...
 go tool cover -func=coverage.txt   # overall % (total: line)
 go tool cover -html=coverage.txt   # browsable HTML report
-```
-
-Swift, shared package:
-
-```bash
-swift test --package-path gui/shared --enable-code-coverage
-jq '.data[0].totals.lines.percent' "$(swift test --package-path gui/shared --show-codecov-path)"
 ```
 
 ### Documentation Screenshots
@@ -220,7 +213,7 @@ head.
 New Apple artifacts use the tag
 `libghostty-vt-<short Ghostty commit>-go-<short go-libghostty commit>-zig-<Zig version>`;
 Linux artifacts append `-linux`. Release notes bind the full Ghostty commit,
-go-libghostty commit, Zig version, and Apple SwiftPM checksum. Existing assets
+go-libghostty commit, Zig version, and Apple archive checksum. Existing assets
 are never overwritten, and generation checks GitHub's release-asset digests
 before writing the final lock. Validate the config and its deliberately stale
 update fixture locally with:

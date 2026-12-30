@@ -2,13 +2,10 @@ package daemon
 
 import (
 	"context"
-	"errors"
 	"log/slog"
-	"os"
 	"sort"
 	"time"
 
-	"github.com/d0ugal/graith/internal/config"
 	"github.com/d0ugal/graith/internal/protocol"
 	"github.com/d0ugal/graith/internal/version"
 )
@@ -44,50 +41,8 @@ func handleDiagnostics(sm *SessionManager, send func(string, any)) {
 	send("diagnostics", diag)
 }
 
-// configFileExists interprets an os.Stat error on the config path. Only an
-// explicit "does not exist" means the config is absent; any other stat error
-// (e.g. EACCES) is ambiguous — the daemon did load a config, so don't claim it's
-// running on defaults.
-func configFileExists(statErr error) bool {
-	return statErr == nil || !errors.Is(statErr, os.ErrNotExist)
-}
-
-// handleConfig returns the daemon's effective config as TOML plus a diff from
-// the built-in defaults. Env-map secrets are redacted before rendering so raw
-// Agent env values never leave the daemon.
-func handleConfig(sm *SessionManager, send func(string, any)) {
-	cfg := config.RedactSecrets(sm.Config())
-
-	tomlBytes, err := config.EffectiveTOML(cfg)
-	if err != nil {
-		send("error", protocol.ErrorMsg{Message: "render config: " + err.Error()})
-
-		return
-	}
-
-	diff, err := config.DiffFromDefaults(cfg, "effective")
-	if err != nil {
-		send("error", protocol.ErrorMsg{Message: "diff config: " + err.Error()})
-
-		return
-	}
-
-	configPath := sm.paths.ConfigFile
-
-	_, statErr := os.Stat(configPath)
-
-	send("config_response", protocol.ConfigResponseMsg{
-		EffectiveTOML:    string(tomlBytes),
-		DiffFromDefaults: diff,
-		ConfigPath:       configPath,
-		ConfigExists:     configFileExists(statErr),
-	})
-}
-
 // handleAgentCatalog returns the daemon's configured agent catalog (agent names
-// plus launch command, sorted by name) and the configured default_agent. GUI
-// clients use this to populate their agent pickers instead of hardcoding the
-// list, so custom agents appear and the right default is preselected (#1234).
+// plus launch command, sorted by name) and the configured default_agent.
 func handleAgentCatalog(sm *SessionManager, send func(string, any)) {
 	cfg := sm.Config()
 
@@ -172,61 +127,6 @@ func handleGC(sm *SessionManager, send func(string, any), msg protocol.Envelope)
 	}
 
 	send("gc_result", protocol.GCResultMsg{DryRun: !g.Force, Orphans: infos})
-}
-
-// handleRepoList returns the repos the daemon knows about so a remote client can
-// offer a picker (it has no local cwd — design §C.4).
-func handleRepoList(sm *SessionManager, send func(string, any)) {
-	send("repo_list", protocol.RepoListResponseMsg{Repos: sm.availableRepos()})
-}
-
-// handleStoreList returns a read-only document-store listing for the GUI browser
-// (#902). User-only: a session must not use the unsandboxed daemon to read
-// across the per-repo store isolation the sandbox enforces.
-func handleStoreList(sm *SessionManager, auth authContext, send func(string, any), msg protocol.Envelope) {
-	if !auth.isHuman() {
-		send("error", protocol.ErrorMsg{Message: "store browsing requires a user"})
-
-		return
-	}
-
-	sl, ok := decodePayload[protocol.StoreListMsg](msg, send, "invalid store_list message")
-	if !ok {
-		return
-	}
-
-	entries, err := listStoreEntries(sm.paths.DataDir, sl.Repo, sl.Shared, sl.Prefix)
-	if err != nil {
-		send("error", protocol.ErrorMsg{Message: err.Error()})
-
-		return
-	}
-
-	send("store_list", protocol.StoreListResponseMsg{Entries: entries})
-}
-
-// handleStoreGet returns a read-only document for the GUI browser (#902).
-// User-only for the same reason as handleStoreList.
-func handleStoreGet(sm *SessionManager, auth authContext, send func(string, any), msg protocol.Envelope) {
-	if !auth.isHuman() {
-		send("error", protocol.ErrorMsg{Message: "store browsing requires a user"})
-
-		return
-	}
-
-	sg, ok := decodePayload[protocol.StoreGetMsg](msg, send, "invalid store_get message")
-	if !ok {
-		return
-	}
-
-	resp, err := getStoreDocument(sm.paths.DataDir, sg.Repo, sg.Shared, sg.Key)
-	if err != nil {
-		send("error", protocol.ErrorMsg{Message: err.Error()})
-
-		return
-	}
-
-	send("store_get", resp)
 }
 
 // handleReload reloads the daemon config from disk. Not permitted for agent

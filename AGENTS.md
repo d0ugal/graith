@@ -40,18 +40,18 @@ PTY, and concurrency changes should get race and/or integration coverage.
 ```text
 cmd/graith/              CLI entry point
 internal/agent/          agent environment detection and integration
-internal/capabilities/   frontend capability manifest and generators
 internal/cli/            Cobra commands
 internal/client/         connection, attach, passthrough, and overlay
 internal/config/         TOML configuration, defaults, and paths
 internal/daemon/         session manager, handlers, state, auth, automation
 internal/headless/       stream-JSON session driver
 internal/integration/    real-daemon integration tests
-internal/protocol/       framed wire protocol and conformance manifest
+internal/protocol/       framed wire protocol
 internal/pty/            PTY lifecycle and scrollback
 internal/sandbox/        safehouse and nono backends
 internal/store/          git-backed document store
-gui/                     shared Swift packages plus iOS and macOS apps
+macos/                   Swift notifier and daemon service controller for `gr`
+third_party/libghostty/  pinned Ghostty C headers used by native builds
 website/content/docs/    published user documentation
 docs/design/             accepted design records and rationale
 ```
@@ -104,12 +104,9 @@ These checks stay here even though scoped files contain more context.
 
 When adding or changing a wire struct in `internal/protocol/messages.go`:
 
-1. Register new structs in `registeredTypes` and classify them in
-   `swiftAnnotations` (`required`, `planned`, or `na`).
-2. Update the Swift model when a required shape changes.
-3. Regenerate the committed fixture:
-   `go test ./internal/protocol -run TestManifestUpToDate -update`.
-4. Run the protocol tests and relevant Swift/integration tests.
+1. Register new structs in `registeredTypes` in
+   `internal/protocol/registry_test.go`.
+2. Run the protocol tests and relevant integration tests.
 
 See [`internal/protocol/AGENTS.md`](internal/protocol/AGENTS.md).
 
@@ -134,23 +131,6 @@ therefore only needs merging once regen has pushed its commit; run
 workflows drift from `regen.yml`, the policy tests fail and the workflows must
 be fixed. The pins are deliberate; never loosen the assertions to accept any SHA.
 
-### Frontend capabilities
-
-`internal/capabilities/capabilities.json` is the source of truth. When a
-frontend gains or loses a capability, update it and regenerate both downstream
-artifacts with:
-
-```bash
-go test ./internal/capabilities -update
-```
-
-Commit the generated docs region and GUI fixture. Do not edit generated regions
-or fixtures by hand. A deliberate platform exclusion uses `n/a` plus a
-`platform_decision` link to the feature design's exact `## Platform support`
-section; targeted but unfinished work remains `planned`. See
-[`internal/capabilities/AGENTS.md`](internal/capabilities/AGENTS.md) and
-[`gui/AGENTS.md`](gui/AGENTS.md).
-
 ### User-facing behavior
 
 When a command, flag, config key, environment variable, security boundary, or
@@ -163,7 +143,7 @@ See [`website/AGENTS.md`](website/AGENTS.md) for the Hugo authoring rules.
 Non-trivial features require a design doc before implementation. Start from
 [`docs/design/TEMPLATE.md`](docs/design/TEMPLATE.md), retain the prescribed
 frontmatter and section order, compare alternatives (including “Do Nothing”),
-decide CLI/iOS/macOS scope in `## Platform support`, and advance the document
+decide Linux/macOS scope in `## Platform support`, and advance the document
 status only as review and implementation occur.
 
 ## Architecture and safety invariants
@@ -171,8 +151,7 @@ status only as review and implementation occur.
 - Package boundaries are enforced by `make architecture-check`; every package
   needs category/owner metadata in `internal/architecture/manifest.json`.
   The committed package graph is visualization only and is checked separately.
-- Control messages use JSON envelopes on the framed protocol. The Go and Swift
-  implementations must remain conformant.
+- Control messages use JSON envelopes on the framed protocol.
 - Persistent mutations must survive daemon restart. Use the established state
   and atomic-file paths rather than ad hoc writes.
 - Authentication and sandbox enforcement fail closed. Never turn an unsupported

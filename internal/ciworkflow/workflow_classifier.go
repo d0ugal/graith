@@ -12,7 +12,6 @@ type WorkflowClassifierMode string
 
 const (
 	WorkflowClassifierModeCI                      WorkflowClassifierMode = "ci"
-	WorkflowClassifierModeCoverage                WorkflowClassifierMode = "coverage"
 	WorkflowClassifierModeSandbox                 WorkflowClassifierMode = "sandbox"
 	WorkflowClassifierModeLibghostty              WorkflowClassifierMode = "libghostty"
 	WorkflowClassifierModeDevRelease              WorkflowClassifierMode = "dev-release"
@@ -23,7 +22,6 @@ const (
 
 type WorkflowClassifications struct {
 	CIMacOS                  bool `json:"ci_macos"`
-	CoverageGUI              bool `json:"coverage_gui"`
 	SandboxMacOS             bool `json:"sandbox_macos"`
 	LibghosttyNative         bool `json:"libghostty_native"`
 	LibghosttyDependencyUnit bool `json:"libghostty_dependency_unit"`
@@ -51,19 +49,14 @@ var (
 		},
 		Prefixes: []string{
 			"demo/",
-			"gui/",
-			"internal/capabilities/",
 			"internal/daemon/",
 			"internal/integration/",
 			"internal/protocol/",
 			"internal/pty/",
 			"internal/sandbox/",
+			"third_party/libghostty/",
 		},
 		Suffixes: []string{".swift"},
-	}
-
-	coverageGUIRules = workflowPathRule{
-		Prefixes: []string{"gui/"},
 	}
 
 	sandboxMacOSRules = workflowPathRule{
@@ -117,20 +110,19 @@ var (
 			"THIRD_PARTY_NOTICES.libghostty.md",
 			"go.mod",
 			"go.sum",
-			"gui/shared/Package.swift",
 			"libghostty-native.lock.json",
 			"libghostty-native.spdx.json",
 			"scripts/dev-release-version.sh",
 			"scripts/libghostty-native.sh",
 		},
 		Prefixes: []string{
-			"gui/shared/Sources/CGhosttyVT/include/",
 			"internal/cli/",
 			"internal/daemon/",
 			"internal/integration/",
 			"internal/libghosttydeps/",
 			"internal/pty/",
 			"internal/release/",
+			"third_party/libghostty/include/",
 		},
 	}
 
@@ -246,10 +238,6 @@ func ClassifyWorkflowPaths(changedFiles []string) (WorkflowClassifications, erro
 			result.CIMacOS = true
 		}
 
-		if sharedWorkflow || workflowRuleMatches(coverageGUIRules, path) {
-			result.CoverageGUI = true
-		}
-
 		if sharedWorkflow || workflowRuleMatches(sandboxMacOSRules, path) {
 			result.SandboxMacOS = true
 		}
@@ -292,8 +280,6 @@ func WorkflowModeOutputs(mode WorkflowClassifierMode, result WorkflowClassificat
 	switch mode {
 	case WorkflowClassifierModeCI:
 		return map[string]bool{"macos": result.CIMacOS}, nil
-	case WorkflowClassifierModeCoverage:
-		return map[string]bool{"gui": result.CoverageGUI}, nil
 	case WorkflowClassifierModeSandbox:
 		return map[string]bool{"macos": result.SandboxMacOS}, nil
 	case WorkflowClassifierModeLibghostty:

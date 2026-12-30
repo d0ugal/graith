@@ -9,11 +9,6 @@ import (
 	"regexp"
 )
 
-var (
-	swiftArtifactURLPattern      = regexp.MustCompile(`url: "(https://github\.com/d0ugal/graith/releases/download/libghostty-vt-[^"]+/libghostty-vt\.xcframework\.zip)"`)
-	swiftArtifactChecksumPattern = regexp.MustCompile(`checksum: "([0-9a-f]{64})"`)
-)
-
 func Verify(root string) error {
 	return verify(root, true, true)
 }
@@ -99,22 +94,8 @@ func verify(root string, requireLicenseReviews bool, requireProjectionConsistenc
 
 		return nil
 	})
-	checkFile("gui/shared/Package.swift", func(data []byte) error {
-		urlMatches := swiftArtifactURLPattern.FindAllSubmatch(data, -1)
-		checksumMatches := swiftArtifactChecksumPattern.FindAllSubmatch(data, -1)
 
-		if len(urlMatches) != 1 || string(urlMatches[0][1]) != lock.Ghostty.AppleArtifact.URL {
-			return errors.New("apple artifact URL does not uniquely match the lock")
-		}
-
-		if len(checksumMatches) != 1 || string(checksumMatches[0][1]) != lock.Ghostty.AppleArtifact.SHA256 {
-			return errors.New("apple artifact checksum does not uniquely match the lock")
-		}
-
-		return nil
-	})
-
-	headerRoot := filepath.Join(root, "gui/shared/Sources/CGhosttyVT/include/ghostty")
+	headerRoot := filepath.Join(root, generatedHeaders)
 
 	actualHeaders, hashErr := TreeSHA256(headerRoot)
 	if hashErr != nil {
@@ -130,7 +111,7 @@ func verify(root string, requireLicenseReviews bool, requireProjectionConsistenc
 
 		return nil
 	})
-	checkFile("gui/shared/build-libghostty.sh", func(data []byte) error {
+	checkFile("scripts/build-libghostty-apple.sh", func(data []byte) error {
 		if !bytes.Contains(data, []byte(`DEPENDENCY_LOCK="$REPO_ROOT/libghostty-native.lock.json"`)) {
 			return errors.New("apple build script does not load the canonical lock")
 		}

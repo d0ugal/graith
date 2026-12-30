@@ -115,7 +115,7 @@ jobs:
           go-version-file: go.mod
       - name: Verify the native runner architecture
         run: test "$(uname -m)" = arm64
-      - name: Run the shared corpus with the pinned GUI artifact
+      - name: Run the shared corpus with the pinned Apple artifact
         env:
           GRAITH_LIBGHOSTTY_KEEP_WORK: "1"
           GRAITH_LIBGHOSTTY_WORK: ${{ runner.temp }}/libghostty-native
@@ -308,7 +308,7 @@ jobs:
         if: needs.changes.outputs.dependency-unit == 'true'
         env:
           SOURCE: ${{ runner.temp }}/ghostty-${{ matrix.goarch }}/ghostty/include/ghostty
-        run: diff -ru "$SOURCE" gui/shared/Sources/CGhosttyVT/include/ghostty
+        run: diff -ru "$SOURCE" third_party/libghostty/include/ghostty
       - name: Contract-test the published Linux artifact
         env:
           GRAITH_LIBGHOSTTY_KEEP_WORK: "1"

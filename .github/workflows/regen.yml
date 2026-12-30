@@ -1,25 +1,19 @@
 # Auto-regenerate committed generated artifacts on a PR.
 #
-# Four files in this repo are mechanical generated outputs:
-#   - gui/shared/Tests/GraithProtocolTests/Fixtures/protocol_manifest.json
-#     (from internal/protocol/messages.go)
-#   - website/content/docs/capabilities.md                   (from capabilities.json)
+# Two files in this repo are mechanical generated outputs:
 #   - website/data/package_dependencies.json                 (from Go package imports)
 #   - internal/ciworkflow/testdata/action_pins.json          (from this workflow's action `uses:` pins)
 # Native dependency PRs additionally project `libghostty-native.lock.json` into
-# the Go module, headers, Apple artifact pin, SPDX inventory, and notices.
+# the Go module, headers, SPDX inventory, and notices.
 #
-# `TestManifestUpToDate`, `TestDocMatchesManifest`, and `make package-graph-check`
-# in the normal Test job already FAIL when their outputs are stale — those gates
-# stay the source of truth. This workflow is a convenience layer on top: when a
+# `make package-graph-check` and the action-pin policy tests in the normal CI jobs
+# already FAIL when their outputs are stale — those gates stay the source of truth. This workflow is a convenience layer on top: when a
 # PR changes inputs but forgets an update command, it regenerates the outputs and
 # commits them back to the PR branch.
 #
 # Notes:
-#   - The hand-authored inputs are NOT touched here. A newly added wire struct that
-#     isn't registered/classified fails `TestManifestRegistryComplete`, which this
-#     job cannot and must not auto-fix — so auto-regen can't paper over a real
-#     decision, only mechanical churn (e.g. an added optional field).
+#   - The hand-authored inputs are NOT touched here, so auto-regen can't paper over
+#     a real decision, only mechanical churn.
 #   - Same-repo PRs only: the workflow-triggering RELEASE_TOKEN is never exposed to
 #     fork-controlled code. Forks still get the failing gate in the Test job, just
 #     no auto-fix.
@@ -98,8 +92,6 @@ jobs:
 
       - name: Regenerate generated files
         run: |
-          go test ./internal/protocol -run TestManifestUpToDate -update
-          go test ./internal/capabilities -run TestDocMatchesManifest -update
           make package-graph
           make action-pins
 
@@ -130,8 +122,6 @@ jobs:
         # native gate from the normal follow-up PR run remains red until a
         # reviewer accepts them.
         run: |
-          go test ./internal/protocol -run TestManifestUpToDate
-          go test ./internal/capabilities -run 'TestDocMatchesManifest|TestManifestLoads'
           make package-graph-check
           make action-pins-check
           if [ "${{ steps.native-lock.outputs.changed }}" = "true" ]; then
@@ -150,12 +140,10 @@ jobs:
           # below the header directory so a Ghostty update can add or remove
           # public headers instead of silently omitting new files.
           git add -A -- \
-            gui/shared/Tests/GraithProtocolTests/Fixtures/protocol_manifest.json \
-            website/content/docs/capabilities.md \
             website/data/package_dependencies.json \
             internal/ciworkflow/testdata/action_pins.json \
-            go.mod go.sum gui/shared/Package.swift \
-            gui/shared/Sources/CGhosttyVT/include \
+            go.mod go.sum \
+            third_party/libghostty/include \
             libghostty-native.lock.json libghostty-native.spdx.json \
             THIRD_PARTY_NOTICES.libghostty.md
           if git diff --cached --quiet; then
@@ -255,12 +243,10 @@ jobs:
           while IFS= read -r -d '' path; do
             changed=true
             case "$path" in
-              gui/shared/Tests/GraithProtocolTests/Fixtures/protocol_manifest.json|\
-              website/content/docs/capabilities.md|\
               website/data/package_dependencies.json|\
               internal/ciworkflow/testdata/action_pins.json|\
-              go.mod|go.sum|gui/shared/Package.swift|\
-              gui/shared/Sources/CGhosttyVT/include/*|\
+              go.mod|go.sum|\
+              third_party/libghostty/include/*|\
               libghostty-native.lock.json|libghostty-native.spdx.json|\
               THIRD_PARTY_NOTICES.libghostty.md)
                 ;;

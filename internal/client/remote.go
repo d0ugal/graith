@@ -286,7 +286,7 @@ func (c *Client) completeRemotePoP(signer ed25519.PrivateKey, spki string) error
 
 	// Refuse to sign an unbound (relayable) proof. In practice the pinned TLS
 	// handshake already failed closed if the pin were empty, but make the
-	// channel-binding invariant explicit here too (mirrors the Swift client).
+	// channel-binding invariant explicit here too.
 	if spki == "" {
 		return errors.New("cannot complete proof-of-possession without a pinned TLS channel to bind against")
 	}

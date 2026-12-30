@@ -47,7 +47,7 @@ func TestRunWritesShellOutputs(t *testing.T) {
 	var stdout bytes.Buffer
 
 	err := run(
-		[]string{"-mode", "coverage"},
+		[]string{"-mode", "ci"},
 		strings.NewReader("internal/client/passthrough.go\n"),
 		&stdout,
 	)
@@ -55,7 +55,7 @@ func TestRunWritesShellOutputs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, want := stdout.String(), "gui=false\n"; got != want {
+	if got, want := stdout.String(), "macos=false\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
 	}
 }
@@ -67,7 +67,7 @@ func TestRunWritesJSON(t *testing.T) {
 
 	err := run(
 		[]string{"-json"},
-		strings.NewReader("gui/shared/Sources/CGhosttyVT/include/ghostty.h\n"),
+		strings.NewReader("third_party/libghostty/include/ghostty.h\n"),
 		&stdout,
 	)
 	if err != nil {
@@ -79,8 +79,8 @@ func TestRunWritesJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !got.CIMacOS || !got.CoverageGUI || !got.LibghosttyNative {
-		t.Fatalf("json classification = %#v, want ci/gui/native true", got)
+	if !got.CIMacOS || !got.LibghosttyNative {
+		t.Fatalf("json classification = %#v, want ci/native true", got)
 	}
 }
 

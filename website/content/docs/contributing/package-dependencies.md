@@ -56,7 +56,7 @@ only a canonical, production-import visualization: it intentionally omits
 test-only and platform-specific relationships and must never be edited by
 hand. Update it with `make package-graph` when its inputs change, then run
 `make package-graph-check` to verify drift. For boundary changes, run both
-checks plus the affected package tests; protocol, integration, and Swift
+checks plus the affected package tests; protocol and integration
 changes require their corresponding checks as well.
 
 For a live preview:

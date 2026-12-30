@@ -70,7 +70,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bundle/pkgconfig"
           mkdir -p "$RUNNER_TEMP/bundle/include"
           cp "$RUNNER_TEMP/libghostty-vt.a" "$RUNNER_TEMP/bundle/"
-          cp -R gui/shared/Sources/CGhosttyVT/include/. "$RUNNER_TEMP/bundle/include/"
+          cp -R third_party/libghostty/include/. "$RUNNER_TEMP/bundle/include/"
           # The source-build helper writes paths for the runner workspace.
           # Release bundles must be relocatable for consumers.
           sed -e "s#^Cflags:.*#Cflags: -I\${prefix}/include -DGHOSTTY_STATIC#" \

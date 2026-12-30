@@ -10,11 +10,9 @@ const (
 	ChannelControl = byte(0x00)
 	ChannelData    = byte(0x01)
 	MaxPayload     = 4 * 1024 * 1024
-	// MaxStoreDocumentBytes leaves room for the JSON control envelope and
-	// escaping below MaxPayload. Store reads and scenario result publication use
-	// the same limit so every accepted result remains consumable via store_get.
-	MaxStoreDocumentBytes      = MaxPayload - 64*1024
-	MaxScenarioResultBodyBytes = MaxStoreDocumentBytes
+	// MaxScenarioResultBodyBytes leaves room for the JSON control envelope and
+	// escaping below MaxPayload.
+	MaxScenarioResultBodyBytes = MaxPayload - 64*1024
 	// MaxScenarioPromptBytes treats scenario startup instructions as a body,
 	// rather than coupling them to the much smaller todo-title limit. Keeping the
 	// per-member cap below common per-argument process limits and the frame ceiling

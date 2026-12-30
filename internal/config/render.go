@@ -57,7 +57,7 @@ func maskValues(m map[string]string) map[string]string {
 
 // EffectiveTOML renders cfg as TOML — the effective, fully-merged configuration
 // (built-in defaults overlaid with the user's file). This is what `gr config
-// show` prints and what the GUI's config viewer displays.
+// show` prints.
 func EffectiveTOML(cfg *Config) ([]byte, error) {
 	data, err := toml.Marshal(resolveRenderedDefaults(cfg))
 	if err != nil {
@@ -78,8 +78,7 @@ func redactSecret(secret string) string {
 // resolveRenderedDefaults materializes accessor-backed sentinel defaults on a
 // copy so effective output describes the values runtime callers actually use.
 // The defensive accessor fallbacks remain authoritative for runtime behavior;
-// this function only makes their defaults visible to config show/diff and the
-// GUI config viewer.
+// this function only makes their defaults visible to config show/diff.
 func resolveRenderedDefaults(cfg *Config) *Config {
 	c := *cfg
 	c.PRWatch.Push.Secret = redactSecret(c.PRWatch.Push.Secret)
