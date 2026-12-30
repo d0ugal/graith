@@ -10,7 +10,7 @@ on:
   # PR — with enforce_admins, unmergeably.
   #
   # macOS runner minutes are ~10x Linux and the hosted macOS pool is scarce, so
-  # the macOS legs (Test/Integration on macos-latest) are instead gated
+  # the macOS leg (Test on macos-latest) is instead gated
   # per-JOB via `if:` on the `changes` job below. A job skipped by `if:` still
   # reports a "skipped" conclusion, which branch protection treats as success —
   # so the required `Test (macos-latest)` context is satisfied on Go-only PRs
@@ -32,9 +32,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decide whether the macOS legs need to run. These jobs run
-  # `go test -race ./...` and integration compile checks on darwin, so they
-  # matter when a change can compile or behave differently on macOS:
+  # Decide whether the macOS leg needs to run. That job runs
+  # `go test -race ./...` and the integration compile check on darwin, so it
+  # matters when a change can compile or behave differently on macOS:
   #   - darwin-only-compiled Go: internal/pty (procstart_darwin.go) and
   #     internal/sandbox (safehouse/Seatbelt) — a Linux build never compiles
   #     these, so they'd otherwise get zero pre-merge coverage;
@@ -185,40 +185,18 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test -v -race -count=1 ./...
+      # Same compile gate as `Integration (ubuntu-latest)`, folded into this job
+      # so it does not queue for a second scarce macOS runner. It still reports
+      # when the unit tests above fail.
+      - name: Compile integration tests
+        if: ${{ !cancelled() }}
+        run: go test -v -race -count=1 -run '^$' -tags=integration ./internal/integration/...
       - run: make demo-test
 
   integration:
     name: Integration (ubuntu-latest)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      # PTY lifecycle execution requires the pinned native helper and runs in
-      # the libghostty-native workflow; keep this job as a fast integration
-      # compile gate for the ordinary (fail-closed) graph.
-      - run: go test -v -race -count=1 -run '^$' -tags=integration ./internal/integration/...
-
-  integration-macos:
-    name: Integration (macos-latest)
-    needs: changes
-    # Run when the detector says macOS is relevant — but also when the detector
-    # itself did NOT cleanly succeed (failed/timed out). With `needs:` and a
-    # custom `if:` lacking a status function, a *failed* `changes` job would
-    # otherwise skip this job, and a skipped REQUIRED check counts as success —
-    # a silent merge-gate bypass. Failing safe toward running closes that hole.
-    # `!cancelled()` still lets a superseded run bow out (the newer run re-checks).
-    if: >-
-      !cancelled() &&
-      (needs.changes.result != 'success' || needs.changes.outputs.macos == 'true')
-    runs-on: macos-latest
-    # Cap scarce macOS runner minutes: a hang can't hold one for GitHub's 6h
-    # default. Well above the normal test/integration runtime.
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

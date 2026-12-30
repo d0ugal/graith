@@ -111,6 +111,32 @@ func TestWorkflowClassifierTreatsPolicyChangesAsMigratedGatingConsumers(t *testi
 	}
 }
 
+// The macOS integration compile check shares the required macOS test job so a
+// pull request does not queue for a second runner.
+func TestMacOSTestJobCompilesIntegrationTests(t *testing.T) {
+	t.Parallel()
+
+	workflow, err := ReadP11WorkflowSummary(filepath.Join(p11RepoRoot(), ".github/workflows/ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var runs []string
+	for _, step := range p11WorkflowJob(t, workflow, "test-macos").Steps {
+		runs = append(runs, strings.TrimSpace(step.Run))
+	}
+
+	for _, want := range []string{
+		"go test -v -race -count=1 ./...",
+		"go test -v -race -count=1 -run '^$' -tags=integration ./internal/integration/...",
+		"make demo-test",
+	} {
+		if !slices.Contains(runs, want) {
+			t.Errorf("macOS test job steps = %q, want %q", runs, want)
+		}
+	}
+}
+
 func TestWorkflowClassifierReleaseModesMatchCurrentClassifiersForPolicyPaths(t *testing.T) {
 	t.Parallel()
 

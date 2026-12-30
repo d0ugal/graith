@@ -44,7 +44,7 @@ Current classifier consumers and rollback boundaries:
 
 | Workflow | Consumer | Outputs | Status | Fail-safe behavior |
 |----------|----------|---------|--------|--------------------|
-| `ci.yml` | macOS test and integration jobs | `macos` | migrated | file-list or classifier failure runs macOS jobs |
+| `ci.yml` | macOS test job, including the integration compile check | `macos` | migrated | file-list or classifier failure runs the macOS job |
 | `sandbox.yml` | macOS safehouse job | `macos` | migrated | file-list or classifier failure runs the macOS enforcement job |
 | `libghostty-native.yml` | native runtime matrix and dependency-unit race/fuzz gates | `native`, `dependency-unit` | migrated | file-list, classifier, or detector job failure requires native and dependency-unit validation |
 | `dev-release.yml` | dev release-shaped package validation | `release` | migrated | file-list or classifier failure runs dev release |
