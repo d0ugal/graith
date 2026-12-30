@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.73.35](https://github.com/d0ugal/graith/compare/v0.73.34...v0.73.35) (2026-12-30)
+
+
+### Bug Fixes
+
+* accept the audited libghostty archive for Zig 0.17 ([78cdb91](https://github.com/d0ugal/graith/commit/78cdb9127d275e4c06924aa29e5c672fe881d3ab))
+* adapt the terminal code to the new libghostty API ([d70f175](https://github.com/d0ugal/graith/commit/d70f1755086c2b12c6fbb2ba945fb334bafcc8ac))
+* **deps:** update grafana faro frontend observability packages to v2.18.0 ([#3041](https://github.com/d0ugal/graith/issues/3041)) ([2e6690f](https://github.com/d0ugal/graith/commit/2e6690f6a79d7a84310bf812cc8e7c47db623c72))
+* **docs:** make the site build with Hugo 0.173 ([2a8011a](https://github.com/d0ugal/graith/commit/2a8011ad6ec98e213908b17bfe54a347e22ba60d))
+* set Zig's global cache through the environment ([20af5d8](https://github.com/d0ugal/graith/commit/20af5d89aa5b4f8a4f3ab233c6f490374fa5c429))
+* update 23 Go modules together ([e30a140](https://github.com/d0ugal/graith/commit/e30a1400188621e9e5dd4785fe99e868657a84bf))
+* update github.com/charmbracelet/ultraviolet digest to 6c80e1a ([#3019](https://github.com/d0ugal/graith/issues/3019)) ([2be0fcf](https://github.com/d0ugal/graith/commit/2be0fcf3b091c75bf770c1328389faa9641efa37))
+* update libghostty native dependency unit ([d4792fe](https://github.com/d0ugal/graith/commit/d4792feda038375d59afca01f270cbac183a7ec8))
+* update module github.com/xo/terminfo to v1.5.0 ([#3051](https://github.com/d0ugal/graith/issues/3051)) ([fd4c2d4](https://github.com/d0ugal/graith/commit/fd4c2d46168f30d7b62bc89bec3faf2235a936c8))
+* update module github.com/xo/terminfo to v1.7.0 ([#3054](https://github.com/d0ugal/graith/issues/3054)) ([4e92f71](https://github.com/d0ugal/graith/commit/4e92f71c59f9e69fa87102e6cc789afcd8e1fd6a))
+
+
+### Tests
+
+* wait for exit watchers in fork test cleanup ([504ec0b](https://github.com/d0ugal/graith/commit/504ec0b999d744d06498f42ccceff581e9449c05))
+
+
+### Continuous Integration
+
+* build the docs preview base with its own tool versions ([2a64714](https://github.com/d0ugal/graith/commit/2a64714ab56566848331fc1520e669dacb8db600))
+* compile macOS integration tests in the macOS test job ([334fee2](https://github.com/d0ugal/graith/commit/334fee2cb3fe79da1c5a401fca54b70510a3fc8a))
+* stop unrelated workflow edits from running macOS jobs ([6db4fc8](https://github.com/d0ugal/graith/commit/6db4fc808796e1459fc32b2ee477ebc787679cfe))
+
+
+### Dependencies
+
+* **deps:** update agent-safehouse to 0.14.0 with its checksum ([1e9f30f](https://github.com/d0ugal/graith/commit/1e9f30fd887595c48123eacd23900fb8b6be79bf))
+* **deps:** update CI tool pins together ([3191b35](https://github.com/d0ugal/graith/commit/3191b35c8f921239e478ce1a15089edf362567e8))
+* **deps:** update dart-sass to 2.3.0 with its checksum ([732012d](https://github.com/d0ugal/graith/commit/732012d389fc184312f116163992064a5b839af9))
+* **deps:** update dependency gohugoio/hugo to v0.173.2 ([3ff6bf5](https://github.com/d0ugal/graith/commit/3ff6bf5cf612481733284e5ca2800651f697c92f))
+* **deps:** update dependency zizmorcore/zizmor to v1.34.0 ([#3053](https://github.com/d0ugal/graith/issues/3053)) ([cb100b3](https://github.com/d0ugal/graith/commit/cb100b35d0eaa69097b99f9f0576bd9ee1bbf5ff))
+* **deps:** update golangci-lint to v2.16.0 and fix its findings ([57a6090](https://github.com/d0ugal/graith/commit/57a60902036729c9a4ad8598ea5036951dd38197))
+* **deps:** update googleapis/release-please-action action to v5.0.4 ([#3024](https://github.com/d0ugal/graith/issues/3024)) ([88dd0c9](https://github.com/d0ugal/graith/commit/88dd0c9b96796172987496b331d78a0958d3f421))
+* **deps:** update renovate/renovate docker tag to v45.57.1 ([#3048](https://github.com/d0ugal/graith/issues/3048)) ([b332a7f](https://github.com/d0ugal/graith/commit/b332a7f23f623a958f725400e00b5208f2f044da))
+* **deps:** update renovate/renovate docker tag to v45.60.0 ([#3056](https://github.com/d0ugal/graith/issues/3056)) ([a577c31](https://github.com/d0ugal/graith/commit/a577c31df323fbb6fc524aeb0b9d0d71140675bc))
+* **generated:** refresh generated dependency metadata ([bff98e1](https://github.com/d0ugal/graith/commit/bff98e1b04640e2573ddd525f466a331b846cdc4))
+* remove the desktop and mobile apps ([34de307](https://github.com/d0ugal/graith/commit/34de3079eeb5e94264eb513c6d8e4bbbc08865d0))
+* remove the raw attach mode ([12966cc](https://github.com/d0ugal/graith/commit/12966cc1e09df521ea6328e11f27dfff7ab20d14))
+
 ## [0.73.34](https://github.com/d0ugal/graith/compare/v0.73.33...v0.73.34) (2026-12-18)
 
 
