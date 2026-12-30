@@ -550,7 +550,9 @@ func TestCIToolVersionsArePinnedAndManaged(t *testing.T) {
 	renovate := readPolicyFile(t, filepath.Join(repoRoot, "renovate.json5"))
 
 	assertRegexp(t, pins, `(?m)^COMMITSAR_VERSION=v\d+\.\d+\.\d+$`)
-	assertRegexp(t, pins, `(?m)^DART_SASS_VERSION=\d+\.\d+\.\d+$`)
+	// Bootstrap 5 does not compile with Dart Sass 2 or later.
+	assertRegexp(t, pins, `(?m)^DART_SASS_VERSION=1\.\d+\.\d+$`)
+	assertRegexp(t, renovate, `(?s)matchDepNames: \['sass/dart-sass'\],\s+allowedVersions: '<2\.0\.0'`)
 	assertRegexp(t, pins, `(?m)^DART_SASS_LINUX_X64_SHA256=[a-f0-9]{64}$`)
 	assertRegexp(t, pins, `(?m)^HUGO_VERSION=\d+\.\d+\.\d+$`)
 	assertRegexp(t, pins, `(?m)^HUGO_LINUX_AMD64_DEB_SHA256=[a-f0-9]{64}$`)

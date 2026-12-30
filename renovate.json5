@@ -48,6 +48,12 @@
       ],
     },
     {
+      // Bootstrap 5 does not compile with Dart Sass 2 or later:
+      // https://github.com/twbs/bootstrap/issues/43850
+      matchDepNames: ['sass/dart-sass'],
+      allowedVersions: '<2.0.0',
+    },
+    {
       matchDepTypes: ['libghostty-native'],
       groupName: 'libghostty native dependency unit',
       groupSlug: 'libghostty-native',
