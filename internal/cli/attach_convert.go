@@ -64,7 +64,7 @@ func attachWithConvertSeed(c controlConn, sessionID string) (protocol.SessionInf
 			converted = true
 			// Loop back and attach to the now-interactive session.
 
-		case "attached", "terminal_owned_attached":
+		case "terminal_owned_attached":
 			seed, err := decodeAttachResponse(resp, &info)
 			if err != nil {
 				return info, nil, false, err
@@ -86,9 +86,6 @@ func decodeAttachResponse(resp protocol.Envelope, info *protocol.SessionInfo) (*
 	switch resp.Type {
 	case "error":
 		return nil, errors.New(errorMessage(resp))
-
-	case "attached":
-		return nil, errors.New(protocol.TerminalOwnedAttachRawResponseMessage)
 
 	case "terminal_owned_attached":
 		var seed protocol.TerminalOwnedAttachSeedMsg

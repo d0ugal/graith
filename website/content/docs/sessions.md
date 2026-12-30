@@ -100,11 +100,11 @@ authority.
 The attach loop transitions between passthrough mode (raw terminal I/O) and the Session Navigator, cycling without dropping the daemon connection: detach with `ctrl+b d`, switch sessions with `ctrl+b n/p/l`.
 
 Live attach output is bounded per client so a slow terminal or remote link cannot
-stall the session's PTY drain. Raw attach and `gr logs -f` preserve byte order,
-coalesce adjacent queued chunks, and buffer until the per-client queue reaches
+stall the session's PTY drain. `gr logs -f` preserves byte order,
+coalesces adjacent queued chunks, and buffers until the per-client queue reaches
 1 MiB or 16,384 chunks. Graith disconnects a client whose queue overflows or
 whose queued write cannot complete within 2 seconds, and the session keeps
-running. Terminal-owned attach coalesces live output into repaint
+running. Attach coalesces live output into repaint
 hints because snapshots carry the screen state.
 
 Every current interactive attach renders from daemon-maintained screen snapshots;

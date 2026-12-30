@@ -3,10 +3,8 @@ package client
 import (
 	"fmt"
 	"image/color"
-	"io"
 	"sort"
 	"strings"
-	"sync"
 	"unicode"
 
 	"charm.land/lipgloss/v2"
@@ -500,96 +498,4 @@ func formatFleetMinimal(fleet protocol.FleetSummary, bg color.Color) string {
 	}
 
 	return ""
-}
-
-type statusBarState struct {
-	mu        sync.Mutex
-	sessionID string
-	info      statusBarInfo
-	rows      int
-	cols      int
-	position  string
-	// readOnly renders a read-only indicator instead of the normal status line,
-	// used as the persistent indicator for a read-only attach (issue #31).
-	readOnly bool
-}
-
-func (sb *statusBarState) barRow() int {
-	if sb.position == "top" {
-		return 1
-	}
-
-	return sb.rows
-}
-
-func (sb *statusBarState) scrollRegion() string {
-	if sb.position == "top" {
-		return fmt.Sprintf("\x1b[2;%dr", sb.rows)
-	}
-
-	return fmt.Sprintf("\x1b[1;%dr", sb.rows-1)
-}
-
-func (sb *statusBarState) render(w io.Writer) {
-	sb.mu.Lock()
-	info := sb.info
-	cols := sb.cols
-	row := sb.barRow()
-	readOnly := sb.readOnly
-	sb.mu.Unlock()
-
-	line := formatStatusLine(info, cols)
-	if readOnly {
-		line = formatReadOnlyLine(info, cols)
-	}
-
-	seq := fmt.Sprintf("\x1b7\x1b[%d;1H%s\x1b8", row, line)
-	_, _ = w.Write([]byte(seq))
-}
-
-func (sb *statusBarState) setup(w io.Writer) {
-	sb.mu.Lock()
-	region := sb.scrollRegion()
-	pos := sb.position
-	info := sb.info
-	cols := sb.cols
-	row := sb.barRow()
-	readOnly := sb.readOnly
-	sb.mu.Unlock()
-
-	line := formatStatusLine(info, cols)
-	if readOnly {
-		line = formatReadOnlyLine(info, cols)
-	}
-
-	var buf []byte
-
-	buf = append(buf, region...)
-	if pos == "top" {
-		buf = append(buf, "\x1b[2;1H"...)
-	}
-
-	buf = append(buf, fmt.Sprintf("\x1b7\x1b[%d;1H%s\x1b8", row, line)...)
-	_, _ = w.Write(buf)
-}
-
-func (sb *statusBarState) teardown(w io.Writer) {
-	sb.mu.Lock()
-	row := sb.barRow()
-	sb.mu.Unlock()
-
-	_, _ = fmt.Fprintf(w, "\x1b[%d;1H\x1b[2K\x1b[r", row)
-}
-
-func (sb *statusBarState) updateInfo(info statusBarInfo) {
-	sb.mu.Lock()
-	sb.info = info
-	sb.mu.Unlock()
-}
-
-func (sb *statusBarState) updateSize(rows, cols int) {
-	sb.mu.Lock()
-	sb.rows = rows
-	sb.cols = cols
-	sb.mu.Unlock()
 }

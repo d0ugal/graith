@@ -230,7 +230,7 @@ sample_history = 5       # how many recent samples are retained per session
 # (issue #1252). Each value is a plain count; the unit is in the key name
 # (lines, bytes, runes). A value < 1 falls back to the default shown.
 [limits]
-log_lines             = 300      # default trailing lines for `gr logs` and raw attach replay/fallback (when no -n)
+log_lines             = 300      # default trailing lines for `gr logs` (when no -n)
 wait_scan_lines       = 500      # scrollback lines `gr wait --contains` scans for an already-present match
 wait_buffer_bytes     = 65536    # partial-line buffer cap in the live `gr wait` matcher (64 KiB)
 last_message_runes    = 2000     # agent's final Stop message the status hook forwards (counted in runes)

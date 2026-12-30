@@ -1142,7 +1142,7 @@ func TestAttachAndDetach(t *testing.T) {
 
 	_ = protocol.DecodePayload(createResp, &info)
 
-	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: info.ID})
+	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: info.ID, TerminalOwned: true})
 
 	attachResp := readControl(t, r)
 	if attachResp.Type == "error" {
@@ -1152,8 +1152,8 @@ func TestAttachAndDetach(t *testing.T) {
 		t.Fatalf("attach error: %s", e.Message)
 	}
 
-	if attachResp.Type != "attached" {
-		t.Fatalf("expected attached, got %s", attachResp.Type)
+	if attachResp.Type != "terminal_owned_attached" {
+		t.Fatalf("expected terminal_owned_attached, got %s", attachResp.Type)
 	}
 
 	sendControl(t, w, "detach", struct{}{})
@@ -1180,16 +1180,23 @@ func TestAttachKicksPreviousClient(t *testing.T) {
 
 	_ = protocol.DecodePayload(createResp, &info)
 
-	sendControl(t, w1, "attach", protocol.AttachMsg{SessionID: info.ID})
+	sendControl(t, w1, "attach", protocol.AttachMsg{SessionID: info.ID, TerminalOwned: true})
 
 	attachResp := readControl(t, r1)
-	if attachResp.Type != "attached" {
-		t.Fatalf("expected attached, got %s", attachResp.Type)
+	if attachResp.Type != "terminal_owned_attached" {
+		t.Fatalf("expected terminal_owned_attached, got %s", attachResp.Type)
+	}
+
+	// The list reply proves that the first client's attach has been registered.
+	sendControl(t, w1, "list", struct{}{})
+
+	if listResp := readControl(t, r1); listResp.Type != "session_list" {
+		t.Fatalf("expected session_list, got %s", listResp.Type)
 	}
 
 	r2, w2 := env.connect(t)
 	handshake(t, r2, w2)
-	sendControl(t, w2, "attach", protocol.AttachMsg{SessionID: info.ID})
+	sendControl(t, w2, "attach", protocol.AttachMsg{SessionID: info.ID, TerminalOwned: true})
 
 	kickResp := readControl(t, r1)
 	if kickResp.Type != "detached" {
@@ -1205,7 +1212,7 @@ func TestAttachKicksPreviousClient(t *testing.T) {
 	}
 
 	newAttach := readControl(t, r2)
-	if newAttach.Type != "attached" {
+	if newAttach.Type != "terminal_owned_attached" {
 		t.Fatalf("expected new client attached, got %s", newAttach.Type)
 	}
 }

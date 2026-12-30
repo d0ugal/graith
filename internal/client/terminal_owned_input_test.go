@@ -505,7 +505,7 @@ func TestTerminalOwnedReadOnlyDropsRoutedMouseInput(t *testing.T) {
 	opts.ReadOnly = true
 	opts.terminalOwnedInput = router
 
-	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	if result != ResultDetached {
 		t.Fatalf("result = %d, want detached", result)
 	}
@@ -549,7 +549,7 @@ func TestTerminalOwnedWheelGestureReturnsMouseScrollMode(t *testing.T) {
 	opts := testOpts
 	opts.terminalOwnedInput = router
 
-	if result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil); result != ResultMouseScrollMode {
+	if result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout); result != ResultMouseScrollMode {
 		t.Fatalf("result = %d, want ResultMouseScrollMode (%d)", result, ResultMouseScrollMode)
 	}
 }
@@ -587,7 +587,7 @@ func TestTerminalOwnedWheelGestureForwardsEarlierBytesBeforeScrollMode(t *testin
 	opts := testOpts
 	opts.terminalOwnedInput = router
 
-	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	if result != ResultMouseScrollMode {
 		t.Fatalf("result = %d, want ResultMouseScrollMode (%d)", result, ResultMouseScrollMode)
 	}
@@ -633,11 +633,10 @@ func TestTerminalOwnedWheelGestureUsesTopChromeTranslatedChildRow(t *testing.T) 
 	}()
 
 	opts := testOpts
-	opts.TerminalOwned = true
 	opts.terminalOwnedChrome = chrome
 	opts.terminalOwnedInput = router
 
-	if result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil); result != ResultMouseScrollMode {
+	if result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout); result != ResultMouseScrollMode {
 		t.Fatalf("result = %d, want ResultMouseScrollMode (%d)", result, ResultMouseScrollMode)
 	}
 }
@@ -672,7 +671,7 @@ func TestTerminalOwnedKeyboardLockedDropsChildInputButKeepsPrefixDetach(t *testi
 	opts := testOpts
 	opts.terminalOwnedInput = router
 
-	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	if result != ResultDetached {
 		t.Fatalf("result = %d, want detached", result)
 	}
@@ -712,7 +711,7 @@ func TestTerminalOwnedBracketedPasteBypassesLocalPrefix(t *testing.T) {
 	opts := testOpts
 	opts.terminalOwnedInput = router
 
-	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout, nil)
+	result := c.runPassthroughLoop(context.Background(), opts, stdinR, stdout)
 	if result != ResultDetached {
 		t.Fatalf("result = %d, want detached", result)
 	}

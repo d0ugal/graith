@@ -203,7 +203,6 @@ var protocolFuzzWireAliases = []struct {
 	messageType string
 	payload     any
 }{
-	{"attached", SessionInfo{}},
 	{"auth_ok", HandshakeOkMsg{}},
 	{"deleted", DeleteResultMsg{}},
 	{"diagnostics", DiagnosticsMsg{}},

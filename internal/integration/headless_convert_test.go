@@ -104,7 +104,7 @@ func TestHeadlessConvertOnAttach(t *testing.T) {
 	waitSessionStatus(t, env, id, daemon.StatusRunning)
 
 	// A bare attach to a headless session asks the client to confirm conversion.
-	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id})
+	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id, TerminalOwned: true})
 
 	cr := readControl(t, r)
 	if cr.Type != "convert_required" {
@@ -141,10 +141,10 @@ func TestHeadlessConvertOnAttach(t *testing.T) {
 	}
 
 	// GetPTY now returns a live interactive driver, so a normal attach succeeds.
-	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id})
+	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id, TerminalOwned: true})
 
 	att := readControl(t, r)
-	if att.Type != "attached" {
+	if att.Type != "terminal_owned_attached" {
 		var e protocol.ErrorMsg
 
 		_ = protocol.DecodePayload(att, &e)
@@ -280,10 +280,10 @@ func TestHeadlessConvertRealClaude(t *testing.T) {
 
 	// The resumed PTY must render its scrollback (history intact after an
 	// interrupted transcript) rather than crash on `--resume`.
-	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id})
+	sendControl(t, w, "attach", protocol.AttachMsg{SessionID: id, TerminalOwned: true})
 
 	att := readControl(t, r)
-	if att.Type != "attached" {
+	if att.Type != "terminal_owned_attached" {
 		var e protocol.ErrorMsg
 
 		_ = protocol.DecodePayload(att, &e)

@@ -133,7 +133,7 @@ Histogram metrics also expose the standard Prometheus `_bucket`, `_sum`, and
 `create`, `fork`, `orchestrator_create`, `resume`, or `unknown`; input
 `operation` uses `attach`, `type`, `type_no_newline`, or `unknown`; `result`
 uses `success` or `error`; snapshot `kind` uses `full`, `delta`, or `unknown`;
-attach output `mode` uses `raw`, `coalesced`, or `unknown`;
+attach output `mode` uses `coalesced` or `unknown`;
 `stream_kind` uses `topic`, `inbox`, `system`, or `unknown`; and `sender_kind`
 uses `session`, `device`, `system`, or `unknown`.
 
