@@ -4,7 +4,7 @@ import "testing"
 
 func FuzzClassifyWorkflowPaths(f *testing.F) {
 	f.Add("internal/ciworkflow/workflow_classifier.go", "cmd/ciclassify/main.go", "go.mod")
-	f.Add(".github/workflows/ci.yml", "website/content/docs/commands/_index.md", "gui/shared/Package.swift")
+	f.Add(".github/workflows/ci.yml", "website/content/docs/commands/_index.md", "third_party/libghostty/include/module.modulemap")
 	f.Add("internal/sessionlabel/label.go", "scripts/session-navigator-terminal-screenshot.sh", "Makefile")
 	f.Add(" libghostty-native.lock.json", "go.sum", "cmd/graith/main.go")
 	f.Add("../go.mod", "/tmp/croft", "")
@@ -37,7 +37,7 @@ func FuzzClassifyWorkflowPaths(f *testing.F) {
 				continue
 			}
 
-			if !got.CIMacOS || !got.CoverageGUI || !got.SandboxMacOS || !got.LibghosttyNative {
+			if !got.CIMacOS || !got.SandboxMacOS || !got.LibghosttyNative {
 				t.Fatalf("shared workflow path %q classified as %#v, want all shared workflow flags", path, got)
 			}
 		}
@@ -55,7 +55,6 @@ func FuzzClassifyWorkflowPaths(f *testing.F) {
 
 func classificationsInclude(got, want WorkflowClassifications) bool {
 	return (!want.CIMacOS || got.CIMacOS) &&
-		(!want.CoverageGUI || got.CoverageGUI) &&
 		(!want.SandboxMacOS || got.SandboxMacOS) &&
 		(!want.LibghosttyNative || got.LibghosttyNative) &&
 		(!want.LibghosttyDependencyUnit || got.LibghosttyDependencyUnit) &&

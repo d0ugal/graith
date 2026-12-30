@@ -1193,8 +1193,7 @@ func (e EffectiveInputConfig) CapturesWheelGesture() bool {
 // DefaultRemotePort is the TCP port the tailnet control listener binds when
 // [remote] port is unset, and the default the `gr remote pair` client dials.
 // It is the single source of truth for the port on the Go side; the embedded
-// default_config.toml carries the same value (kept in lockstep by a test) and
-// the Swift clients mirror it via GraithTransport.defaultRemotePort.
+// default_config.toml carries the same value (kept in lockstep by a test).
 const DefaultRemotePort = 4823
 
 // RemoteConfig is the optional, off-by-default [remote] block that exposes a
@@ -2304,8 +2303,8 @@ func (l LimitsConfig) InboxPreviewBytesOrDefault() int {
 // per-session scrollback cap) is deliberately NOT here: it lives in the
 // [lifecycle] block (issue #1243, default_cols/default_rows/max_log_bytes),
 // which owns the daemon's raw scrollback and PTY seed geometry. Layout
-// invariants (the Navigator's column arithmetic, wrap widths, the minimum name
-// column, and the GUI's frame rate) are also excluded — they must match render
+// invariants (the Navigator's column arithmetic, wrap widths, and the minimum
+// name column) are also excluded — they must match render
 // logic and stay as documented constants. Every field is optional and falls
 // back to its default constant.
 type TerminalConfig struct {

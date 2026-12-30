@@ -2,7 +2,7 @@
 title: "Design Doc: Cross-language protocol conformance"
 authors: Dougal Matthews
 created: 2026-07-14
-status: Implemented
+status: Implemented (retired: desktop and mobile apps removed 2026-12-30)
 reviewers: (none yet)
 informed: (TBD)
 issue: https://github.com/d0ugal/graith/issues/1129

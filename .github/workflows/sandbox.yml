@@ -67,14 +67,14 @@ jobs:
   # Decide whether the macOS/safehouse enforcement job needs to run. It tests
   # darwin-specific sandbox code (safehouse/Seatbelt), so it only matters when
   # internal/sandbox, the module graph (go.mod/go.sum — a dep/toolchain bump can
-  # break the darwin build alone), or this workflow changes — a gui/ or
-  # unrelated-Go PR gets no value from a macOS runner re-proving Seatbelt.
+  # break the darwin build alone), or this workflow changes — an
+  # unrelated Go PR gets no value from a macOS runner re-proving Seatbelt.
   #
   # Uses the PR files API rather than a local `git diff`: the checked-out
   # pull_request merge ref can be built against an older base than base.sha, so
   # a local diff surfaces the base branch's own commits and spuriously flips the
   # filter true. The API returns exactly the PR's changed files (same approach
-  # as coverage.yml / ci.yml); the job checks out base.sha before running trusted
+  # as ci.yml); the job checks out base.sha before running trusted
   # Go classifier code.
   # ---------------------------------------------------------------------------
   changes:

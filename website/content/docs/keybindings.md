@@ -196,27 +196,7 @@ Mouse-wheel reports can be mapped only through the typed gestures in
 [`[input.bindings]`]({{< relref "configuration/interface.md#input" >}}), such
 as `mouse_wheel_up = "scroll_mode"`. A mouse-opened scrollback pager exits back
 to the live attach when wheel-down reaches the bottom; the prefix-opened pager
-stays open until you quit it. macOS menu shortcuts use native Command-key
-equivalents in the app; daemon config does not rewrite those platform
-shortcuts.
-
-## macOS menu shortcuts
-
-The macOS app keeps native menu key equivalents local to the app rather than
-loading them from daemon config.
-
-| Shortcut | Action |
-|----------|--------|
-| Command-N | New session |
-| Command-Shift-N | New window |
-| Command-C / Command-V / Command-A | Copy, paste, select all in the focused terminal |
-| Command-Shift-] / Command-Shift-[ | Next / previous session |
-| Command-1 through Command-9 | Jump to the matching session position |
-| Command-R | Refresh |
-| Command-D | Split right / close split |
-| Command-= / Command-Minus / Command-0 | Increase, decrease, reset terminal font size |
-| Command-K | Clear the focused terminal |
-| Command-F / Command-G / Command-Shift-G | Find, find next, find previous |
+stays open until you quit it.
 
 ## Shell
 

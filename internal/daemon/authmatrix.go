@@ -78,20 +78,14 @@ var remoteMessagePolicy = map[string]remotePolicy{
 
 	// Read-only host introspection for the paired user/sessions only (not a
 	// read-only guest). diagnostics carries only host-shaped detail (PIDs,
-	// worktree paths, token-*presence*, never token values). config's secret
-	// env-map values are redacted before they cross the wire (config.RedactSecrets),
-	// so neither serves a guest a secret the user/guest split would need to guard.
-	"config":        remoteHumanRW, // effective config (env secrets redacted) + diff (GUI config viewer, #904)
-	"agent_catalog": remoteHumanRW, // configured agent names + default_agent (GUI agent pickers, #1234)
+	// worktree paths, token-*presence*, never token values).
+	"agent_catalog": remoteHumanRW, // configured agent names + default_agent
 	"agent_info":    remoteHumanRW, // executes configured provider info commands; user/sessions only
 	"search":        remoteHumanRW, // transcript bodies are sensitive; handler restricts to users
-	"diagnostics":   remoteHumanRW, // health/doctor payload for the GUI diagnostics panel (#904)
+	"diagnostics":   remoteHumanRW, // health/doctor payload
 
 	"wait":            remoteHumanRW, // targets arbitrary sessions
 	"events_sub":      remoteHumanRW, // streams fleet status + public topic bodies
-	"repo_list":       remoteHumanRW, // only useful for create, which guests can't do
-	"store_list":      remoteHumanRW, // store contents may be sensitive: user + sessions, not guests
-	"store_get":       remoteHumanRW, // reads a document body; same sensitivity as store_list
 	"attach":          remoteHumanRW,
 	"attach_convert":  remoteHumanRW, // convert a headless session to interactive on attach (#1137)
 	"detach":          remoteHumanRW,

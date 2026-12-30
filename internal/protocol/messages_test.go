@@ -571,39 +571,6 @@ func TestAuthProofRoundTrip(t *testing.T) {
 	}
 }
 
-func TestRepoListResponseRoundTrip(t *testing.T) {
-	resp := RepoListResponseMsg{
-		Repos: []RepoEntry{
-			{Path: "/home/user/croft", Name: "croft", Recent: true},
-			{Path: "/home/user/bothy", Name: "bothy"},
-		},
-	}
-
-	data, err := EncodeControl("repo_list_response", resp)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	msg, _ := DecodeControl(data)
-
-	var got RepoListResponseMsg
-	if err := DecodePayload(msg, &got); err != nil {
-		t.Fatal(err)
-	}
-
-	if len(got.Repos) != 2 {
-		t.Fatalf("repos = %+v", got.Repos)
-	}
-
-	if got.Repos[0].Name != "croft" || !got.Repos[0].Recent {
-		t.Errorf("repo[0] = %+v", got.Repos[0])
-	}
-
-	if got.Repos[1].Name != "bothy" || got.Repos[1].Recent {
-		t.Errorf("repo[1] = %+v", got.Repos[1])
-	}
-}
-
 func TestScenarioMirrorRoundTrip(t *testing.T) {
 	want := ScenarioStatusResponse{Scenario: ScenarioRecord{
 		ID: "sc-braw", Name: "strath-readers", Sessions: []ScenarioSessionInfo{

@@ -6,12 +6,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"net"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/d0ugal/graith/internal/config"
 	"github.com/d0ugal/graith/internal/protocol"
 )
 
@@ -435,122 +432,6 @@ func TestRemoteHandshakePairingUnaffectedByHumanToken(t *testing.T) {
 
 	if env := rc.read(t); env.Type != "auth_challenge" {
 		t.Fatalf("remote handshake: expected auth_challenge second frame, got %q", env.Type)
-	}
-}
-
-func TestAvailableReposReturnsSessionRepos(t *testing.T) {
-	sm := newPairingSM(t)
-	sm.state.Sessions["braw1"] = &SessionState{ID: "braw1", RepoPath: "/glen/croft", RepoName: "croft"}
-	sm.state.Sessions["braw2"] = &SessionState{ID: "braw2", RepoPath: "/glen/croft", RepoName: "croft"} // dup path
-	sm.state.Sessions["braw3"] = &SessionState{ID: "braw3", RepoPath: "/brae/bothy", RepoName: "bothy"}
-
-	repos := sm.availableRepos()
-	if len(repos) != 2 {
-		t.Fatalf("availableRepos returned %d, want 2 distinct", len(repos))
-	}
-
-	paths := map[string]bool{}
-	for _, r := range repos {
-		paths[r.Path] = true
-		if !r.Recent {
-			t.Errorf("session repo %q should be marked recent", r.Path)
-		}
-	}
-
-	if !paths["/glen/croft"] || !paths["/brae/bothy"] {
-		t.Errorf("unexpected repo set: %+v", repos)
-	}
-}
-
-// mkGitRepo creates dir (and parents) with a .git marker so isGitRepo treats it
-// as a repo, and returns the path.
-func mkGitRepo(t *testing.T, dir string) string {
-	t.Helper()
-
-	if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o750); err != nil {
-		t.Fatal(err)
-	}
-
-	return dir
-}
-
-// Regression for #896: a remote client's create picker is populated from
-// repo_list, which must include the configured repos — not only repos that
-// already have a live session. Before the fix a daemon with no session in a
-// configured repo offered an empty/incomplete picker, so the user could not
-// pick a repository to create in at all.
-//
-// It also guards the follow-up: allowed_repo_paths are container roots, so the
-// daemon must SCAN them for git repos (like the local picker) rather than
-// listing the container itself — otherwise it offers a non-git directory that
-// create rejects.
-func TestAvailableReposIncludesConfiguredRepos(t *testing.T) {
-	sm := newPairingSM(t)
-
-	root := t.TempDir()
-	// A container root (allowed_repo_paths) holding two child repos and one
-	// non-git dir that must be ignored.
-	code := filepath.Join(root, "code")
-	bothy := mkGitRepo(t, filepath.Join(code, "bothy"))
-	clachan := mkGitRepo(t, filepath.Join(code, "clachan"))
-	mkGitRepo(t, filepath.Join(code, "notes")) // git — also discovered
-
-	if err := os.MkdirAll(filepath.Join(code, "empty"), 0o750); err != nil {
-		t.Fatal(err) // non-git dir, must be skipped
-	}
-
-	// A repo that also has a live session — it must appear once, as recent,
-	// keeping its session-derived name.
-	croft := mkGitRepo(t, filepath.Join(root, "croft"))
-	sm.state.Sessions["braw1"] = &SessionState{ID: "braw1", RepoPath: croft, RepoName: "croft"}
-
-	sm.cfg.AllowedRepoPaths = []string{code}
-	// A [[repos]] entry pointing straight at a repo (added directly) plus a
-	// duplicate of the session repo (must not appear twice).
-	sm.cfg.Repos = []config.RepoConfig{{Path: clachan}, {Path: croft}}
-
-	repos := sm.availableRepos()
-
-	// Key on the resolved path: a scanned repo's entry path is built from the
-	// resolved root, while a session repo keeps its stored (unresolved) path —
-	// on macOS /var symlinks to /private/var, so the two spellings differ. Both
-	// are valid create inputs; the resolved path is the stable comparison key.
-	byPath := map[string]protocol.RepoEntry{}
-
-	for _, r := range repos {
-		key := config.ResolvePath(r.Path)
-		if _, dup := byPath[key]; dup {
-			t.Errorf("duplicate repo entry for %q", r.Path)
-		}
-
-		byPath[key] = r
-	}
-
-	for _, want := range []string{croft, bothy, clachan} {
-		if _, ok := byPath[config.ResolvePath(want)]; !ok {
-			t.Errorf("expected repo %q in picker, got %+v", want, repos)
-		}
-	}
-
-	// The container root itself is not a git repo, so it must not be listed.
-	if _, bad := byPath[config.ResolvePath(code)]; bad {
-		t.Errorf("non-git container %q should not be offered as a repo", code)
-	}
-
-	// The empty non-git child must not be listed.
-	empty := filepath.Join(code, "empty")
-	if _, bad := byPath[config.ResolvePath(empty)]; bad {
-		t.Errorf("non-git dir %q should not be offered as a repo", empty)
-	}
-
-	// The session repo keeps its recent flag and session-derived name; a repo
-	// discovered only from config is not recent and takes its name from the path.
-	if r := byPath[config.ResolvePath(croft)]; !r.Recent || r.Name != "croft" {
-		t.Errorf("session repo %q: got recent=%v name=%q, want recent=true name=croft", croft, r.Recent, r.Name)
-	}
-
-	if r := byPath[config.ResolvePath(bothy)]; r.Recent || r.Name != "bothy" {
-		t.Errorf("scanned repo %q: got recent=%v name=%q, want recent=false name=bothy", bothy, r.Recent, r.Name)
 	}
 }
 

@@ -522,7 +522,6 @@ func TestVerifyRejectsEveryStaleProjection(t *testing.T) {
 		{"SPDX", SPDXFilename, `"spdxVersion": "SPDX-2.3"`, `"spdxVersion": "SPDX-2.2"`, "generated SPDX inventory is stale"},
 		{"go.mod", "go.mod", lock.GoLibghostty.Version, "v0.0.0-20000101000000-111111111111", "go-libghostty requirement does not match"},
 		{"go.sum", "go.sum", lock.GoLibghostty.ModuleSum, "h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "module sum does not match"},
-		{"Swift checksum", "gui/shared/Package.swift", lock.Ghostty.AppleArtifact.SHA256, strings.Repeat("a", 64), "checksum does not uniquely match"},
 		{"header", filepath.Join(generatedHeaders, "vt.h"), "#define", "#define STALE 1\n#define", "header tree SHA-256"},
 	}
 	for _, test := range tests {
@@ -595,9 +594,8 @@ func copyCommittedUnit(t *testing.T, sourceRoot string) string {
 		NoticesFilename,
 		"go.mod",
 		"go.sum",
-		"gui/shared/Package.swift",
 		"scripts/libghostty-native.sh",
-		"gui/shared/build-libghostty.sh",
+		"scripts/build-libghostty-apple.sh",
 		".github/workflows/libghostty-native.yml",
 	}
 	for _, name := range files {

@@ -2518,7 +2518,7 @@ func TestRemoteConfigValidation(t *testing.T) {
 
 		// The embedded default_config.toml must stay in lockstep with the
 		// DefaultRemotePort constant — that constant is the single source of
-		// truth the CLI flag and Swift clients also mirror.
+		// truth the CLI flag also mirrors.
 		if r.Port != DefaultRemotePort {
 			t.Errorf("default remote.port = %d, want DefaultRemotePort (%d)", r.Port, DefaultRemotePort)
 		}

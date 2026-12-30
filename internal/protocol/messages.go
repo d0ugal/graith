@@ -919,33 +919,8 @@ type StatusRequestMsg struct {
 	SessionID string `json:"session_id"`
 }
 
-// Config viewer (client -> daemon: "config"; daemon -> client: "config_response").
-// The GUI's read-only config viewer uses this to show the effective (merged)
-// configuration and how it differs from the built-in defaults, without reading
-// the daemon host's filesystem itself (so it works over a remote connection).
-
-// ConfigMsg is the (empty) request for the daemon's effective configuration.
-type ConfigMsg struct{}
-
-// ConfigResponseMsg carries the daemon's effective configuration rendered as
-// TOML plus a unified diff against the built-in defaults.
-type ConfigResponseMsg struct {
-	// EffectiveTOML is the fully-merged configuration (defaults overlaid with the
-	// user's file) rendered as TOML — what `gr config show` prints.
-	EffectiveTOML string `json:"effective_toml"`
-	// DiffFromDefaults is a unified diff (defaults → effective). Empty when the
-	// effective config is identical to the built-in defaults.
-	DiffFromDefaults string `json:"diff_from_defaults"`
-	// ConfigPath is the config file the daemon loaded (informational).
-	ConfigPath string `json:"config_path,omitempty"`
-	// ConfigExists reports whether a config file was present at ConfigPath; when
-	// false the daemon is running on pure defaults.
-	ConfigExists bool `json:"config_exists"`
-}
-
 // Agent catalog (client -> daemon: "agent_catalog"; daemon -> client:
-// "agent_catalog_response"). GUI New Session and Settings pickers use this to
-// present exactly the agents the daemon has configured and to preselect the
+// "agent_catalog_response"). Clients use this to present exactly the agents the daemon has configured and to preselect the
 // configured default_agent, instead of hardcoding a catalog that can drift from
 // the daemon (offering unconfigured agents, omitting custom ones, or defaulting
 // wrong). Works over a remote connection because the client never reads the
@@ -954,13 +929,12 @@ type ConfigResponseMsg struct {
 // AgentCatalogMsg is the (empty) request for the daemon's agent catalog.
 type AgentCatalogMsg struct{}
 
-// AgentCatalogEntry describes one configured agent for GUI pickers.
+// AgentCatalogEntry describes one configured agent.
 type AgentCatalogEntry struct {
 	// Name is the agent key (the `[agents.<name>]` table name), used verbatim as
 	// the `--agent` value when creating a session.
 	Name string `json:"name"`
-	// Command is the launch command configured for the agent (informational; the
-	// GUI may show it as a subtitle). Empty when unset.
+	// Command is the launch command configured for the agent (informational). Empty when unset.
 	Command string `json:"command,omitempty"`
 	// InfoKeys lists configured provider info commands, such as "model" or
 	// "version", sorted for stable display.
@@ -1880,9 +1854,6 @@ type PairApproveMsg struct {
 	RequestID string `json:"request_id"`
 }
 
-// PairListMsg requests the list of pending and paired devices.
-type PairListMsg struct{}
-
 // PairListResponseMsg is the daemon's response to pair_list.
 type PairListResponseMsg struct {
 	Pending []PairPending      `json:"pending"`
@@ -1952,71 +1923,4 @@ const popSigningPrefix = "graith-pop-v1:"
 // delimiters are unambiguous.
 func PoPSigningInput(nonce, spki string) []byte {
 	return []byte(popSigningPrefix + nonce + ":" + spki)
-}
-
-// Remote-create repo picker messages (see design §C.4)
-
-// RepoListMsg requests the list of repositories available for session creation.
-type RepoListMsg struct{}
-
-// RepoListResponseMsg is the daemon's response to repo_list.
-type RepoListResponseMsg struct {
-	Repos []RepoEntry `json:"repos"`
-}
-
-// RepoEntry describes a repository available for session creation.
-type RepoEntry struct {
-	Path   string `json:"path"`
-	Name   string `json:"name"`
-	Recent bool   `json:"recent,omitempty"`
-}
-
-// Document store browser messages (issue #902). These let a GUI client browse
-// the git-backed document store (`gr store`) without shell access: list keys
-// (per-repo or shared) and read a document body.
-
-// StoreListMsg requests store entries. Target resolution mirrors the CLI:
-//   - Shared (or Repo == "shared") lists the shared store.
-//   - A non-empty Repo lists that store, given either as a filesystem path or as
-//     a store ID (the "<reponame>-<hash>" directory name from `gr store ls -a`).
-//   - Both empty lists every store the daemon knows about (all repo stores plus
-//     the shared store), flattened into one entry list.
-//
-// Prefix, when set, restricts the listing to keys under that path prefix.
-type StoreListMsg struct {
-	Repo   string `json:"repo,omitempty"`
-	Shared bool   `json:"shared,omitempty"`
-	Prefix string `json:"prefix,omitempty"`
-}
-
-// StoreEntryInfo is one document in the store. Repo is the store's ID (the
-// "<reponame>-<hash>" directory name, or "shared" for the shared store); it
-// round-trips back into StoreListMsg.Repo / StoreGetMsg.Repo so a client can
-// fetch the entry's body without any path knowledge.
-type StoreEntryInfo struct {
-	Key       string `json:"key"`
-	Repo      string `json:"repo"`
-	UpdatedAt string `json:"updated_at"`
-}
-
-// StoreListResponseMsg is the daemon's response to store_list.
-type StoreListResponseMsg struct {
-	Entries []StoreEntryInfo `json:"entries"`
-}
-
-// StoreGetMsg requests the body of a single document. Repo/Shared identify the
-// store exactly as in StoreListMsg (a bare Repo must resolve to an existing
-// store — a path or an ID); Key is the document key within it.
-type StoreGetMsg struct {
-	Repo   string `json:"repo,omitempty"`
-	Shared bool   `json:"shared,omitempty"`
-	Key    string `json:"key"`
-}
-
-// StoreGetResponseMsg carries a single document's body. Repo echoes the
-// resolved store ID (or "shared").
-type StoreGetResponseMsg struct {
-	Key  string `json:"key"`
-	Repo string `json:"repo"`
-	Body string `json:"body"`
 }

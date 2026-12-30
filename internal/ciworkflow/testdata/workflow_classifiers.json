@@ -10,21 +10,11 @@
       }
     },
     {
-      "name": "gui app change",
-      "event": "pull_request",
-      "files": ["gui/macos/Sources/GraithGUI/ContentView.swift"],
-      "want": {
-        "ci_macos": true,
-        "coverage_gui": true
-      }
-    },
-    {
       "name": "native include change",
       "event": "pull_request",
-      "files": ["gui/shared/Sources/CGhosttyVT/include/ghostty.h"],
+      "files": ["third_party/libghostty/include/ghostty.h"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "libghostty_native": true
       }
     },
@@ -85,7 +75,6 @@
       "files": [".github/workflows/dev-release.yml"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "dev_release": true
@@ -179,7 +168,6 @@
       "files": ["cmd/ciclassify/main.go"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "dev_release": true,
@@ -194,7 +182,6 @@
       "files": ["internal/ciworkflow/workflow_classifier.go"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "dev_release": true,
@@ -260,7 +247,6 @@
       "files": [".github/workflows/session-navigator-preview.yml"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "session_navigator_preview": true
@@ -406,7 +392,6 @@
       "files": [".github/workflows/docs-preview.yml"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "docs_preview_trigger": true,
@@ -419,7 +404,6 @@
       "files": [".github/workflows/docs.yml"],
       "want": {
         "ci_macos": true,
-        "coverage_gui": true,
         "sandbox_macos": true,
         "libghostty_native": true,
         "docs_preview_trigger": true,

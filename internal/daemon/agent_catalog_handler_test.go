@@ -11,7 +11,7 @@ import (
 
 // TestAgentCatalogHandlerReturnsConfiguredAgents verifies the "agent_catalog"
 // control message returns the daemon's configured agents (sorted by name) plus
-// the configured default agent, so GUI pickers don't hardcode the list (#1234).
+// the configured default agent (#1234).
 func TestAgentCatalogHandlerReturnsConfiguredAgents(t *testing.T) {
 	h := newTestHarness(t)
 
@@ -32,8 +32,7 @@ func TestAgentCatalogHandlerReturnsConfiguredAgents(t *testing.T) {
 		t.Fatal("expected a non-empty agent catalog")
 	}
 
-	// The built-in catalog must be reported in full, including cursor, which the
-	// old hardcoded GUI list omitted.
+	// The built-in catalog must be reported in full, including cursor.
 	names := make([]string, len(resp.Agents))
 	for i, a := range resp.Agents {
 		names[i] = a.Name

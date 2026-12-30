@@ -1,10 +1,9 @@
 name: Coverage
 
-# Self-hosted test-coverage reporting: computes Go and Swift coverage and posts
+# Self-hosted test-coverage reporting: computes Go coverage and posts
 # a single sticky comment on the PR. No third-party service and no historical
 # tracking — the "delta vs base" is measured in-run by re-testing the base
-# commit (cheap on Linux; Swift shows an absolute % only to avoid doubling
-# expensive macOS runner minutes).
+# commit.
 #
 # The Go job also acts as a soft gate: it FAILS when statement coverage drops
 # by more than 5 points vs the base branch (a small budget for the occasional
@@ -18,59 +17,12 @@ permissions:
   contents: read
 
 # One run per PR: a newer push cancels the in-flight run, which avoids two
-# comment jobs racing to create the sticky comment (duplicate posts) and stops
-# wasting macOS minutes on superseded Swift runs.
+# comment jobs racing to create the sticky comment (duplicate posts).
 concurrency:
   group: coverage-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  # Cheap Linux pre-check so the expensive macOS Swift job only spins up when the
-  # PR actually touches gui/. Avoids burning macOS minutes on Go-only PRs.
-  #
-  # Uses the PR files API rather than a local `git diff`: the checked-out
-  # pull_request merge ref can be built against an older base than
-  # `base.sha`, so diffing the two surfaces the base branch's own gui/ commits
-  # and spuriously flips gui=true. The API returns exactly the PR's changed
-  # files; the job checks out base.sha before running trusted Go classifier code.
-  changes:
-    name: Detect gui changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      gui: ${{ steps.filter.outputs.gui }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - id: filter
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          # Fail safe toward running Swift coverage: if the file list can't be
-          # fetched, run the job rather than silently skip validation.
-          if ! files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')"; then
-            echo "gui=true" >> "$GITHUB_OUTPUT"
-            echo "Could not list PR files; running Swift coverage to be safe."
-            exit 0
-          fi
-          if ! classification="$(go run ./cmd/ciclassify -mode coverage <<<"$files")"; then
-            echo "gui=true" >> "$GITHUB_OUTPUT"
-            echo "Shared classifier failed; running Swift coverage to be safe."
-            exit 0
-          fi
-          echo "$classification" >> "$GITHUB_OUTPUT"
-
   go-coverage:
     name: Go coverage
     runs-on: ubuntu-latest
@@ -208,59 +160,10 @@ jobs:
           fi
           echo "Coverage delta ${DELTA} is within the allowed ${MAX_DROP}% regression budget."
 
-  swift-coverage:
-    name: Swift coverage
-    needs: changes
-    # Run when the detector says gui/ is relevant — but also when the detector
-    # itself did NOT cleanly succeed (failed/timed out) or produced anything
-    # other than the one trusted skip value. With `needs:` and a custom `if:`
-    # lacking a status function, a failed `changes` job would otherwise skip this
-    # job. `!cancelled()` still lets a superseded run bow out.
-    if: >-
-      !cancelled() &&
-      (needs.changes.result != 'success' || needs.changes.outputs.gui != 'false')
-    runs-on: macos-latest
-    # Cap scarce macOS runner minutes: a hung suite can't hold one for GitHub's
-    # 6h default. Well above the normal coverage runtime.
-    timeout-minutes: 15
-    outputs:
-      pct: ${{ steps.cov.outputs.pct }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Toolchain versions
-        run: swift --version
-      - id: cov
-        # SwiftPM-native coverage (no simulator / xcodebuild), matching the
-        # existing GUI CI. Covers the UIKit-free shared logic package
-        # (gui/shared). `--show-codecov-path` prints the merged llvm-cov export
-        # JSON produced by the coverage-enabled run above.
-        run: |
-          set -euo pipefail
-          # Wrap the coverage run in `timeout` (or coreutils `gtimeout`) for a
-          # fast step-level kill if a suite hangs; falls back to unwrapped if
-          # neither is present (timeout-minutes is the hard backstop either way).
-          # An explicit branch, not `${VAR:+…}` word-splitting, which isn't
-          # portable across bash versions. `--show-codecov-path` re-runs nothing
-          # (results are cached), so it needs no wrapping. 600s (not 300) because
-          # the coverage-instrumented build compiles first and runs slower than a
-          # plain `swift test`; still well under the 15m job cap.
-          if TIMEOUT="$(command -v timeout || command -v gtimeout)"; then
-            "$TIMEOUT" 600 swift test --package-path gui/shared --enable-code-coverage
-          else
-            swift test --package-path gui/shared --enable-code-coverage
-          fi
-          COV_JSON="$(swift test --package-path gui/shared --show-codecov-path | tail -n1)"
-          # `-er` + `numbers`: fail closed if the field is missing or non-numeric
-          # (SwiftPM format drift, malformed JSON) rather than silently emit 0.0.
-          PCT="$(jq -er '.data[0].totals.lines.percent | numbers' "$COV_JSON" | awk '{printf "%.1f", $1}')"
-          echo "pct=$PCT" >> "$GITHUB_OUTPUT"
-
   comment:
     name: Coverage comment
-    needs: [changes, go-coverage, swift-coverage]
-    # always(): still post when swift-coverage is skipped (Go-only PR) or fails.
+    needs: [go-coverage]
+    # always(): still post when go-coverage fails its threshold gate.
     # Fork PRs get a read-only token and can't comment, so skip them (their
     # coverage still runs and shows in the job logs) rather than fail the run.
     if: always() && github.event.pull_request.head.repo.full_name == github.repository
@@ -280,9 +183,6 @@ jobs:
           GO_DELTA: ${{ needs.go-coverage.outputs.delta }}
           GO_TABLE: ${{ needs.go-coverage.outputs.table }}
           GO_RESULT: ${{ needs.go-coverage.result }}
-          GUI_CHANGED: ${{ needs.changes.outputs.gui }}
-          SWIFT_PCT: ${{ needs.swift-coverage.outputs.pct }}
-          SWIFT_RESULT: ${{ needs.swift-coverage.result }}
         run: |
           set -euo pipefail
           marker='<!-- coverage-report -->'
@@ -316,18 +216,6 @@ jobs:
             warning="> ⚠️ **Coverage regressed by ${GO_DELTA} vs base**, exceeding the allowed 5% budget. Please add tests."$'\n'
           fi
 
-          # Swift row: a literal gui=false is the only trusted skip signal. Empty
-          # or malformed detector output routes fail-safe through Swift coverage.
-          if [ "$GUI_CHANGED" != "false" ]; then
-            if [ "$SWIFT_RESULT" = "success" ] && [ -n "${SWIFT_PCT:-}" ]; then
-              swift_row="| Swift (\`gui/shared\`) | ${SWIFT_PCT}% | — |"
-            else
-              swift_row="| Swift (\`gui/shared\`) | failed | — |"
-            fi
-          else
-            swift_row="| Swift (\`gui/shared\`) | not run (no \`gui/\` changes) | — |"
-          fi
-
           # Collapsed per-file Go breakdown. Include it whenever a real table
           # was produced (not the empty-data placeholder), independent of the job
           # result — a threshold-gate failure still has a valid table, and that's
@@ -359,10 +247,9 @@ jobs:
           | Component | Coverage | Δ vs base |
           |-----------|:--------:|:---------:|
           $go_row
-          $swift_row
           $details
 
-          <sub>Base coverage: Go \`${base_display}\`. Per-file figures are statement coverage. Swift shows an absolute % (no delta) to keep macOS CI light. Updated on every push.</sub>
+          <sub>Base coverage: Go \`${base_display}\`. Per-file figures are statement coverage. Updated on every push.</sub>
           EOF
           )"
 

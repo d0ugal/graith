@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build and validate the native libghostty-vt daemon backend without committing
-# generated libraries. The Apple path reuses the exact xcframework consumed by
-# the GUI. The source-build path checks out the same Ghostty SHA for Linux and
+# generated libraries. The Apple path uses the published, checksum-pinned
+# xcframework. The source-build path checks out the same Ghostty SHA for Linux and
 # cross-build verification.
 set -euo pipefail
 
@@ -299,7 +299,7 @@ write_pkg_config() (
 Name: libghostty-vt-static
 Description: pinned static libghostty-vt for Graith
 Version: $GHOSTTY_SHA
-Cflags: -I$REPO_DIR/gui/shared/Sources/CGhosttyVT/include -DGHOSTTY_STATIC
+Cflags: -I$REPO_DIR/third_party/libghostty/include -DGHOSTTY_STATIC
 Libs: $library
 EOF
     then
@@ -352,7 +352,7 @@ EOF
 
 apple_library() {
     if [[ "$(uname -s)" != "Darwin" ]]; then
-        echo "error: the pinned GUI artifact contains Apple slices only; use source-build on Linux" >&2
+        echo "error: the pinned Apple artifact contains Apple slices only; use source-build on Linux" >&2
         return 1
     fi
     if [[ "$(uname -m)" != "arm64" ]]; then
@@ -414,7 +414,7 @@ linux_artifact() {
     done
     local expected_headers actual_headers
     if ! expected_headers="$(
-        cd "$REPO_DIR/gui/shared/Sources/CGhosttyVT/include" &&
+        cd "$REPO_DIR/third_party/libghostty/include" &&
             find ghostty -type f -print | LC_ALL=C sort
     )"; then
         die "could not enumerate committed Ghostty headers"

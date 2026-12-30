@@ -308,9 +308,9 @@ jobs:
           set -euo pipefail
           asset="libghostty-vt.xcframework.zip"
           archive="$RUNNER_TEMP/$asset"
-          WORK="$RUNNER_TEMP/ghostty-apple" gui/shared/build-libghostty.sh
+          WORK="$RUNNER_TEMP/ghostty-apple" scripts/build-libghostty-apple.sh
           ditto -c -k --sequesterRsrc --keepParent \
-            gui/shared/Libraries/libghostty-vt.xcframework "$archive"
+            third_party/libghostty/lib/libghostty-vt.xcframework "$archive"
           asset_sha="$(shasum -a 256 "$archive" | awk '{print $1}')"
           spm_checksum="$(swift package compute-checksum "$archive")"
           test "$spm_checksum" = "$asset_sha"
@@ -558,7 +558,7 @@ jobs:
           cat "$evidence"
           mkdir -p "$RUNNER_TEMP/bundle/pkgconfig" "$RUNNER_TEMP/bundle/include"
           cp "$RUNNER_TEMP/libghostty-vt.a" "$RUNNER_TEMP/bundle/"
-          cp -R gui/shared/Sources/CGhosttyVT/include/. "$RUNNER_TEMP/bundle/include/"
+          cp -R third_party/libghostty/include/. "$RUNNER_TEMP/bundle/include/"
           sed -e "s#^Cflags:.*#Cflags: -I\${prefix}/include -DGHOSTTY_STATIC#" \
             -e "s#^Libs:.*#Libs: -L\${prefix} -lghostty-vt#" \
             "$GRAITH_LIBGHOSTTY_WORK/pkgconfig/libghostty-vt-static.pc" \
@@ -787,8 +787,8 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin "$SOURCE_SHA"
           git add -A -- \
-            go.mod go.sum gui/shared/Package.swift \
-            gui/shared/Sources/CGhosttyVT/include \
+            go.mod go.sum \
+            third_party/libghostty/include \
             libghostty-native.lock.json libghostty-native.spdx.json \
             THIRD_PARTY_NOTICES.libghostty.md
           if git diff --cached --quiet; then
@@ -812,8 +812,8 @@ jobs:
           while IFS= read -r -d '' path; do
             changed=true
             case "$path" in
-              go.mod|go.sum|gui/shared/Package.swift|\
-              gui/shared/Sources/CGhosttyVT/include/*|\
+              go.mod|go.sum|\
+              third_party/libghostty/include/*|\
               libghostty-native.lock.json|libghostty-native.spdx.json|\
               THIRD_PARTY_NOTICES.libghostty.md)
                 ;;
@@ -904,8 +904,8 @@ jobs:
           while IFS= read -r -d '' path; do
             changed=true
             case "$path" in
-              go.mod|go.sum|gui/shared/Package.swift|\
-              gui/shared/Sources/CGhosttyVT/include/*|\
+              go.mod|go.sum|\
+              third_party/libghostty/include/*|\
               libghostty-native.lock.json|libghostty-native.spdx.json|\
               THIRD_PARTY_NOTICES.libghostty.md)
                 ;;

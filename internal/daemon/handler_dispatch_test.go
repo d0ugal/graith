@@ -399,38 +399,6 @@ func TestCoverScenarioAddInvalidPayload(t *testing.T) {
 	h.expectError(t, "invalid scenario_add")
 }
 
-// --- store dispatch -------------------------------------------------------
-
-// TestCoverStoreListRejectsAgent verifies store browsing requires a user; an
-// authenticated session is refused.
-func TestCoverStoreListRejectsAgent(t *testing.T) {
-	h := newTestHarness(t)
-	h.addAuthenticatedSession(t, "thrawn-id", "thrawn", "tok-thrawn")
-
-	h.sendControlWithToken(t, "store_list", protocol.StoreListMsg{Shared: true}, "tok-thrawn")
-
-	h.expectError(t, "store browsing requires a user")
-}
-
-// TestCoverStoreGetRejectsAgent verifies store_get is likewise user-only.
-func TestCoverStoreGetRejectsAgent(t *testing.T) {
-	h := newTestHarness(t)
-	h.addAuthenticatedSession(t, "thrawn-id", "thrawn", "tok-thrawn")
-
-	h.sendControlWithToken(t, "store_get", protocol.StoreGetMsg{Shared: true, Key: "loch/notes.md"}, "tok-thrawn")
-
-	h.expectError(t, "store browsing requires a user")
-}
-
-// TestCoverStoreListHumanEmpty verifies the user CLI can list an empty store.
-func TestCoverStoreListHumanEmpty(t *testing.T) {
-	h := newTestHarness(t)
-
-	h.sendControl(t, "store_list", protocol.StoreListMsg{Shared: true})
-
-	h.expectType(t, "store_list")
-}
-
 // --- jail dispatch --------------------------------------------------------
 
 // TestCoverJailListEmpty verifies msg_jail_list returns an empty metadata-only

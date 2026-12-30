@@ -105,12 +105,10 @@ func TestRemoteAllowed(t *testing.T) {
 		{"user cannot reload", roleRemoteHuman, "reload", false},
 		// Removed message names are absent from the matrix and remain fail-closed.
 		{"user cannot use removed tool-server connect message", roleRemoteHuman, "mcp_connect", false},
-		// #904: the GUI config viewer + diagnostics panel — paired user only.
+		// Diagnostics are for the paired user only (#904).
 		{"user can diagnostics", roleRemoteHuman, "diagnostics", true},
-		{"user can config", roleRemoteHuman, "config", true},
 		{"user can agent_info", roleRemoteHuman, "agent_info", true},
 		{"guest cannot diagnostics", roleRemoteGuest, "diagnostics", false},
-		{"guest cannot config", roleRemoteGuest, "config", false},
 		// Session-originated: a user must NOT be able to impersonate a session.
 		{"user cannot status_report", roleRemoteHuman, "status_report", false},
 		{"user cannot publish scenario result", roleRemoteHuman, "scenario_result_publish", false},

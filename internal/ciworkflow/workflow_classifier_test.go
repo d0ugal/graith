@@ -91,7 +91,6 @@ func TestWorkflowClassifierTreatsPolicyChangesAsMigratedGatingConsumers(t *testi
 			}
 
 			if !got.CIMacOS ||
-				!got.CoverageGUI ||
 				!got.SandboxMacOS ||
 				!got.LibghosttyNative {
 				t.Fatalf("policy classifier change = %#v, want every migrated non-dependency gate true", got)
@@ -355,7 +354,6 @@ func TestWorkflowModeOutputs(t *testing.T) {
 
 	classification := WorkflowClassifications{
 		CIMacOS:                  true,
-		CoverageGUI:              true,
 		SandboxMacOS:             true,
 		LibghosttyNative:         true,
 		LibghosttyDependencyUnit: true,
@@ -369,7 +367,6 @@ func TestWorkflowModeOutputs(t *testing.T) {
 
 	tests := map[WorkflowClassifierMode][]string{
 		WorkflowClassifierModeCI:                      {"macos"},
-		WorkflowClassifierModeCoverage:                {"gui"},
 		WorkflowClassifierModeSandbox:                 {"macos"},
 		WorkflowClassifierModeLibghostty:              {"dependency-unit", "native"},
 		WorkflowClassifierModeDevRelease:              {"release"},
@@ -509,10 +506,6 @@ func legacyWorkflowClassification(files []string, matchers workflowLegacyMatcher
 			result.CIMacOS = true
 		}
 
-		if sharedWorkflow || legacyCoverageGUIMatcher.MatchString(path) {
-			result.CoverageGUI = true
-		}
-
 		if sharedWorkflow || legacySandboxMacOSMatcher.MatchString(path) {
 			result.SandboxMacOS = true
 		}
@@ -552,13 +545,11 @@ func legacyWorkflowClassification(files []string, matchers workflowLegacyMatcher
 }
 
 var (
-	legacyCIMacOSMatcher = regexp.MustCompile(`^gui/|^demo/|^internal/integration/|^internal/protocol/|^internal/capabilities/|^internal/daemon/|^internal/pty/|^internal/sandbox/|^Makefile$|^go\.mod$|^go\.sum$|\.swift$|^\.github/workflows/ci\.yml$`)
-
-	legacyCoverageGUIMatcher = regexp.MustCompile(`^gui/`)
+	legacyCIMacOSMatcher = regexp.MustCompile(`^third_party/libghostty/|^demo/|^internal/integration/|^internal/protocol/|^internal/daemon/|^internal/pty/|^internal/sandbox/|^Makefile$|^go\.mod$|^go\.sum$|\.swift$|^\.github/workflows/ci\.yml$`)
 
 	legacySandboxMacOSMatcher = regexp.MustCompile(`^internal/sandbox/|^go\.mod$|^go\.sum$|^\.github/workflows/sandbox\.yml$`)
 
-	legacyLibghosttyNativeMatcher = regexp.MustCompile(`^\.goreleaser-dev\.yaml$|^\.github/workflows/(dev-release|libghostty-native)\.yml$|^gui/shared/Package\.swift$|^gui/shared/Sources/CGhosttyVT/include/|^go\.(mod|sum)$|^internal/(cli|daemon|integration|libghosttydeps|pty|release)/|^libghostty-native\.(lock|spdx)\.json$|^scripts/(dev-release-version|libghostty-native)\.sh$|^THIRD_PARTY_NOTICES\.libghostty\.md$`)
+	legacyLibghosttyNativeMatcher = regexp.MustCompile(`^\.goreleaser-dev\.yaml$|^\.github/workflows/(dev-release|libghostty-native)\.yml$|^third_party/libghostty/include/|^go\.(mod|sum)$|^internal/(cli|daemon|integration|libghosttydeps|pty|release)/|^libghostty-native\.(lock|spdx)\.json$|^scripts/(dev-release-version|libghostty-native)\.sh$|^THIRD_PARTY_NOTICES\.libghostty\.md$`)
 
 	legacyDevReleaseMatcher = regexp.MustCompile(`^\.github/(ci-tool-versions\.env|workflows/dev-release\.yml)$|^\.goreleaser-dev\.yaml$|^THIRD_PARTY_NOTICES\.libghostty\.md$|^libghostty-native\.(lock|spdx)\.json$|^scripts/(dev-release-base-tag|dev-release-version|libghostty-native)\.sh$|^cmd/ciclassify/|^internal/(ciworkflow|daemonservice)/|^macos/(notifier|service)/`)
 

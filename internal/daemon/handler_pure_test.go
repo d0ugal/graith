@@ -1,9 +1,6 @@
 package daemon
 
 import (
-	"errors"
-	"io/fs"
-	"os"
 	"testing"
 
 	"github.com/d0ugal/graith/internal/config"
@@ -161,31 +158,6 @@ func TestFilterInboxStreamsAllInbox(t *testing.T) {
 	none := []StreamInfo{{Name: "glen"}, {Name: "brae"}}
 	if got := filterInboxStreams(none); len(got) != 2 {
 		t.Errorf("no-inbox filtered length = %d, want 2", len(got))
-	}
-}
-
-// TestConfigFileExists checks the config-presence interpretation: nil means
-// present, ErrNotExist means absent, and any other stat error is ambiguous and
-// treated as present (don't claim defaults when we can't tell).
-func TestConfigFileExists(t *testing.T) {
-	tests := []struct {
-		name    string
-		statErr error
-		want    bool
-	}{
-		{"nil means present", nil, true},
-		{"not-exist means absent", os.ErrNotExist, false},
-		{"wrapped not-exist means absent", &fs.PathError{Op: "stat", Path: "x", Err: os.ErrNotExist}, false},
-		{"permission error is ambiguous, treat as present", os.ErrPermission, true},
-		{"generic error is ambiguous, treat as present", errors.New("dreich"), true},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := configFileExists(tc.statErr); got != tc.want {
-				t.Errorf("configFileExists(%v) = %v, want %v", tc.statErr, got, tc.want)
-			}
-		})
 	}
 }
 

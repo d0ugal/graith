@@ -81,10 +81,9 @@ var generatedUnitFiles = []string{
 	NoticesFilename,
 	"go.mod",
 	"go.sum",
-	"gui/shared/Package.swift",
 }
 
-const generatedHeaders = "gui/shared/Sources/CGhosttyVT/include/ghostty"
+const generatedHeaders = "third_party/libghostty/include/ghostty"
 
 func Generate(ctx context.Context, root string) error {
 	return generate(ctx, root, generateOptions{})
@@ -188,10 +187,6 @@ func generate(ctx context.Context, root string, options generateOptions) error {
 		}
 
 		if err := writeGeneratedMetadata(root, lock); err != nil {
-			return err
-		}
-
-		if err := updateSwiftPackage(root, lock); err != nil {
 			return err
 		}
 
@@ -1092,7 +1087,7 @@ func linuxArtifactURL(lock Lock, arch string) string {
 func synchronizeHeaders(source, root string, lock *Lock) error {
 	from := filepath.Join(source, "include/ghostty")
 
-	to := filepath.Join(root, "gui/shared/Sources/CGhosttyVT/include/ghostty")
+	to := filepath.Join(root, generatedHeaders)
 	if err := os.RemoveAll(to); err != nil {
 		return fmt.Errorf("remove stale committed Ghostty headers: %w", err)
 	}
@@ -1135,29 +1130,6 @@ func writeGeneratedMetadata(root string, lock Lock) error {
 
 	if err := os.WriteFile(noticesPath, []byte(updated), 0o644); err != nil { //nolint:gosec // committed notice is public
 		return fmt.Errorf("write native notices: %w", err)
-	}
-
-	return nil
-}
-
-func updateSwiftPackage(root string, lock Lock) error {
-	path := filepath.Join(root, "gui/shared/Package.swift")
-
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf("read Swift package: %w", err)
-	}
-
-	updated := swiftArtifactChecksumPattern.ReplaceAllString(
-		swiftArtifactURLPattern.ReplaceAllString(string(data), `url: "`+lock.Ghostty.AppleArtifact.URL+`"`),
-		`checksum: "`+lock.Ghostty.AppleArtifact.SHA256+`"`,
-	)
-	if updated == string(data) && (!strings.Contains(updated, lock.Ghostty.AppleArtifact.URL) || !strings.Contains(updated, lock.Ghostty.AppleArtifact.SHA256)) {
-		return errors.New("swift package Apple artifact fields were not found")
-	}
-
-	if err := os.WriteFile(path, []byte(updated), 0o644); err != nil { //nolint:gosec // committed manifest is public
-		return fmt.Errorf("write Swift package: %w", err)
 	}
 
 	return nil

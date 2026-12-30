@@ -162,13 +162,3 @@ EOF
 )"
 ```
 
-## Browsing in the apps
-
-The macOS and iOS apps include a read-only **document store browser**. Open it
-from the toolbar (the document icon): it lists every document the connected
-daemon knows about — per-repo stores plus the shared store — grouped by store,
-and shows a selected document's body. On macOS with more than one paired host,
-pick the host from its Host selector.
-
-It's read-only for now — write via `gr store put` / `rm` / `append` from the CLI.
-Writing from the apps is a planned follow-up.

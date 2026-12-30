@@ -1597,7 +1597,7 @@ func TestLogsDefaultLines(t *testing.T) {
 
 // TestLogsDefaultUsesConfiguredLimit proves the daemon-default sentinel
 // (Lines=0) resolves to the *configured* [limits] log_lines rather than a
-// hard-coded 300 or the whole file. A GUI log peek sends 0 (issue #1289), so a
+// hard-coded 300 or the whole file. A log peek sends 0 (issue #1289), so a
 // non-300 configured value must be honored: with 20 lines on disk and
 // log_lines=5, a peek must return exactly the last 5 lines. If the sentinel
 // were ignored (falling back to the 300 default), all 20 lines would stream.
@@ -1614,7 +1614,7 @@ func TestLogsDefaultUsesConfiguredLimit(t *testing.T) {
 
 	h.addStoppedSession(t, "strath-log", "strath-still", 0, scrollback.String())
 
-	// No line count → daemon-default sentinel, exercising the GUI's no-override peek.
+	// No line count → daemon-default sentinel, exercising the no-override peek.
 	h.sendControl(t, "logs", protocol.LogsMsg{SessionID: "strath-log", Lines: 0})
 
 	var (
@@ -5247,16 +5247,6 @@ func TestCoverUnsupportedMessage(t *testing.T) {
 			h.expectError(t, "unsupported control message")
 		})
 	}
-}
-
-// --- repo_list ------------------------------------------------------------
-
-func TestCoverRepoList(t *testing.T) {
-	h := newTestHarness(t)
-
-	h.sendControl(t, "repo_list", struct{}{})
-
-	h.expectType(t, "repo_list")
 }
 
 // --- diagnostics ----------------------------------------------------------

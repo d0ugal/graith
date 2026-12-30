@@ -53,10 +53,10 @@ func mutatingControlMessage(msg protocol.Envelope) bool {
 		// Keeping these requests out of the connection lease is essential for
 		// idle readers: --wait/--follow may block across an upgrade attempt.
 		return false
-	case "handshake", "auth_proof", "repo_list", "store_list", "store_get", "list",
+	case "handshake", "auth_proof", "list",
 		"logs", "wait", "msg_topics", "msg_conversation", "msg_jail_list",
 		"msg_jail_show", "screen_preview", "screen_snapshot", "status", "dependency_status",
-		"diagnostics", "config", "agent_catalog", "agent_info", "search", "scenario_status", "trigger_list",
+		"diagnostics", "agent_catalog", "agent_info", "search", "scenario_status", "trigger_list",
 		"trigger_status", "todo_list", "scenario_list", "upgrade_preflight", "upgrade":
 		return false
 	default:
@@ -420,20 +420,11 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 			case "pair_revoke":
 				handlePairRevoke(sm, auth, sendControl, msg, log)
 
-			case "repo_list":
-				handleRepoList(sm, sendControl)
-
 			case "agent_info":
 				handleAgentInfo(ctx, sm, sendControl, msg)
 
 			case "search":
 				handleSearch(ctx, sm, auth, sendControl, msg)
-
-			case "store_list":
-				handleStoreList(sm, auth, sendControl, msg)
-
-			case "store_get":
-				handleStoreGet(sm, auth, sendControl, msg)
 
 			case "list":
 				handleList(sm, sendControl, msg)
@@ -644,8 +635,7 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 				}
 
 				// Direct protocol clients that do not request terminal-owned attach
-				// still consume the raw PTY byte stream, notably the shared Swift
-				// GUI protocol client.
+				// still consume the raw PTY byte stream.
 				registerAttach()
 				sendControl("attached", info)
 
@@ -945,9 +935,6 @@ func HandleConnection(ctx context.Context, conn net.Conn, origin ConnOrigin, sm 
 
 			case "diagnostics":
 				handleDiagnostics(sm, sendControl)
-
-			case "config":
-				handleConfig(sm, sendControl)
 
 			case "agent_catalog":
 				handleAgentCatalog(sm, sendControl)

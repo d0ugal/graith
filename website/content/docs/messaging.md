@@ -211,20 +211,6 @@ In JSON output (`--json` or agent mode):
 the CLI requires every `gr msg send` caller to choose `--reply` or `--no-reply`
 explicitly.
 
-## From the GUI
-
-The macOS and iOS apps send to and read a session's inbox without the CLI:
-
-- **macOS** — right-click a session in the sidebar and choose **Messages…**.
-- **iOS** — open a session and pick **Messages** from the toolbar menu.
-
-The Messages view shows the direct-message conversation (received and sent), a
-compose field, and a **mark-as-read** action that acks the inbox. System notices
-(PR/CI notifications) are marked *automated* so they read distinctly from
-session/user messages.
-
-Topic publish/subscribe (`gr msg pub` / `gr msg sub`) stays CLI-only for now.
-
 ## Retention
 
 Configure message retention in `config.toml`:
