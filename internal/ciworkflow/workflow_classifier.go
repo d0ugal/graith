@@ -72,10 +72,13 @@ var (
 		Paths: []string{"libghostty-native.lock.json"},
 	}
 
+	// ciWorkflowRules covers inputs shared by every migrated gate. Workflow files
+	// are deliberately absent: each gate's own rules name the workflow that
+	// defines it, and no workflow calls another, so an unrelated workflow edit
+	// cannot change what the scarce macOS jobs test.
 	ciWorkflowRules = workflowPathRule{
 		Prefixes: []string{
 			".github/actions/",
-			".github/workflows/",
 			"cmd/ciclassify/",
 			"internal/ciworkflow/",
 		},

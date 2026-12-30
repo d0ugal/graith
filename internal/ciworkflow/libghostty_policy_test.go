@@ -79,7 +79,9 @@ func TestLibghosttyNativePathRouting(t *testing.T) {
 		"libghostty-native.lock.json":                         {native: true, dependencyUnit: true},
 		"go.sum":                                              {native: true},
 		"cmd/ciclassify/main.go":                              {native: true},
-		".github/workflows/session-navigator-preview.yml":     {native: true},
+		".github/workflows/libghostty-native.yml":             {native: true},
+		".github/workflows/dev-release.yml":                   {native: true},
+		".github/workflows/session-navigator-preview.yml":     {},
 	}
 
 	for path, want := range tests {

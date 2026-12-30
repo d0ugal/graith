@@ -74,8 +74,6 @@
       "event": "pull_request",
       "files": [".github/workflows/dev-release.yml"],
       "want": {
-        "ci_macos": true,
-        "sandbox_macos": true,
         "libghostty_native": true,
         "dev_release": true
       }
@@ -246,9 +244,6 @@
       "event": "pull_request",
       "files": [".github/workflows/session-navigator-preview.yml"],
       "want": {
-        "ci_macos": true,
-        "sandbox_macos": true,
-        "libghostty_native": true,
         "session_navigator_preview": true
       }
     },
@@ -391,9 +386,6 @@
       "event": "pull_request",
       "files": [".github/workflows/docs-preview.yml"],
       "want": {
-        "ci_macos": true,
-        "sandbox_macos": true,
-        "libghostty_native": true,
         "docs_preview_trigger": true,
         "docs_preview_build": true
       }
@@ -403,9 +395,6 @@
       "event": "pull_request",
       "files": [".github/workflows/docs.yml"],
       "want": {
-        "ci_macos": true,
-        "sandbox_macos": true,
-        "libghostty_native": true,
         "docs_preview_trigger": true,
         "docs_preview_build": true
       }

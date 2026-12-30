@@ -66,8 +66,8 @@ func TestWorkflowClassifierTreatsPolicyChangesAsMigratedGatingConsumers(t *testi
 		docsPreview      bool
 		sessionNavigator bool
 	}{
-		"ci policy workflow": {
-			path: ".github/workflows/coverage.yml",
+		"local action": {
+			path: ".github/actions/braw/action.yml",
 		},
 		"shared classifier": {
 			path:             "cmd/ciclassify/main.go",
@@ -108,6 +108,71 @@ func TestWorkflowClassifierTreatsPolicyChangesAsMigratedGatingConsumers(t *testi
 				t.Fatalf("policy classifier change = %#v, want session-navigator-preview %t", got, test.sessionNavigator)
 			}
 		})
+	}
+}
+
+func TestWorkflowClassifierSelectsOnlyTheEditedWorkflowsGates(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		path string
+		want WorkflowClassifications
+	}{
+		"ci":                {path: "ci.yml", want: WorkflowClassifications{CIMacOS: true}},
+		"sandbox":           {path: "sandbox.yml", want: WorkflowClassifications{SandboxMacOS: true}},
+		"libghostty native": {path: "libghostty-native.yml", want: WorkflowClassifications{LibghosttyNative: true}},
+		"dev release":       {path: "dev-release.yml", want: WorkflowClassifications{LibghosttyNative: true, DevRelease: true}},
+		"stable release":    {path: "goreleaser.yml", want: WorkflowClassifications{StableRelease: true}},
+		"workflow lint":     {path: "workflow-lint.yml"},
+		"coverage":          {path: "coverage.yml"},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := ClassifyWorkflowPaths([]string{".github/workflows/" + test.path})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got != test.want {
+				t.Fatalf("classification for %s = %#v, want %#v", test.path, got, test.want)
+			}
+		})
+	}
+}
+
+// The classifier ignores edits to unrelated workflow files, which is only safe
+// while no workflow runs another one. A reusable workflow would need its own
+// entry in the rules of every gate that calls it.
+func TestWorkflowsDoNotCallLocalWorkflows(t *testing.T) {
+	t.Parallel()
+
+	localWorkflow := regexp.MustCompile(`(?m)^\s*(?:-\s*)?["']?uses["']?:\s*["']?(?:\./|d0ugal/graith/)\.github/workflows/`)
+	if !localWorkflow.MatchString("    uses: ./.github/workflows/braw.yml\n") {
+		t.Fatal("local workflow pattern does not match a local workflow call")
+	}
+
+	var paths []string
+
+	for _, pattern := range []string{"*.yml", "*.yaml"} {
+		matches, err := filepath.Glob(filepath.Join(p11RepoRoot(), ".github/workflows", pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		paths = append(paths, matches...)
+	}
+
+	if len(paths) == 0 {
+		t.Fatal("no workflow files found")
+	}
+
+	for _, path := range paths {
+		if call := localWorkflow.FindString(readPolicyFile(t, path)); call != "" {
+			t.Errorf("%s calls a local workflow (%s); add the called file to the classifier rules of each affected gate", filepath.Base(path), strings.TrimSpace(call))
+		}
 	}
 }
 
@@ -579,7 +644,7 @@ var (
 
 	legacyDevReleaseMatcher = regexp.MustCompile(`^\.github/(ci-tool-versions\.env|workflows/dev-release\.yml)$|^\.goreleaser-dev\.yaml$|^THIRD_PARTY_NOTICES\.libghostty\.md$|^libghostty-native\.(lock|spdx)\.json$|^scripts/(dev-release-base-tag|dev-release-version|libghostty-native)\.sh$|^cmd/ciclassify/|^internal/(ciworkflow|daemonservice)/|^macos/(notifier|service)/`)
 
-	legacyCIWorkflowMatcher = regexp.MustCompile(`^\.github/(actions|workflows)/|^cmd/ciclassify/|^internal/ciworkflow/`)
+	legacyCIWorkflowMatcher = regexp.MustCompile(`^\.github/actions/|^cmd/ciclassify/|^internal/ciworkflow/`)
 
 	legacyDocsPreviewTriggerMatcher = regexp.MustCompile(`^website/|^demo/graith\.gif$|^cmd/(ciclassify|docsdiff|docspreview)/|^internal/(ciworkflow|docspreview)/|^Makefile$|^go\.(mod|sum)$|^\.github/(ci-tool-versions\.env|workflows/(docs|docs-preview)\.yml)$|^scripts/(install-(dart-sass|hugo)|render-session-navigator-doc-screenshots)\.sh$`)
 
