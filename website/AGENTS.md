@@ -42,5 +42,5 @@ modifying it; use `make package-graph` only when the graph inputs change.
 `make docs-faro-smoke` builds with a dummy Faro collector endpoint so Hugo
 bundles the npm-managed Faro entry. The Node test covers interactive
 documentation assets. Use `make docs-serve` for a local live preview. The
-extended Hugo version and Dart Sass used by CI are defined in
+Hugo version and Dart Sass used by CI are defined in
 `.github/workflows/docs.yml`.

@@ -1,4 +1,4 @@
-{{- $graph := site.Data.package_dependencies -}}
+{{- $graph := hugo.Data.package_dependencies -}}
 {{- if not $graph -}}
     {{- errorf "committed package dependency data is missing; run `make package-graph` from the repository root" -}}
 {{- end -}}

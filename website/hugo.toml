@@ -1,5 +1,5 @@
 baseURL = "https://d0ugal.github.io/graith/"
-languageCode = "en-GB"
+locale = "en-GB"
 contentDir = "content"
 enableEmoji = true
 enableGitInfo = false
@@ -7,8 +7,7 @@ title = "graith"
 
 [module]
   [module.hugoVersion]
-    extended = true
-    min = "0.140.0"
+    min = "0.170.0"
   # Adding one assets mount replaces Hugo's default assets mount, so keep the
   # project assets explicit and add the README demo GIF as a checked resource.
   [[module.mounts]]
