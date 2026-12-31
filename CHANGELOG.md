@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.73.36](https://github.com/d0ugal/graith/compare/v0.73.35...v0.73.36) (2026-12-31)
+
+
+### Bug Fixes
+
+* read the Zig license from the verified source archive ([67c32c1](https://github.com/d0ugal/graith/commit/67c32c1ff33343832419977c0fdc1d4904c92ccc))
+* update module github.com/charmbracelet/x/ansi to v0.12.3 ([#3029](https://github.com/d0ugal/graith/issues/3029)) ([a134fac](https://github.com/d0ugal/graith/commit/a134fac59b79971610a3a1be7c02afd7d39527ba))
+
+
+### Dependencies
+
+* **deps:** update renovate/renovate docker tag to v45.60.1 ([#3062](https://github.com/d0ugal/graith/issues/3062)) ([a58d4f0](https://github.com/d0ugal/graith/commit/a58d4f0fbc3aa98685b2772155c875e1084293a8))
+* **deps:** update renovate/renovate docker tag to v45.60.2 ([#3065](https://github.com/d0ugal/graith/issues/3065)) ([f35abc4](https://github.com/d0ugal/graith/commit/f35abc408c830deaba6fa64775f4d5443022d16b))
+* **deps:** update renovate/renovate docker tag to v45.60.3 ([#3067](https://github.com/d0ugal/graith/issues/3067)) ([2463e0e](https://github.com/d0ugal/graith/commit/2463e0e4f6490809269eabab83169f73381f4cb1))
+* **deps:** update renovate/renovate docker tag to v45.60.4 ([#3069](https://github.com/d0ugal/graith/issues/3069)) ([dd824d4](https://github.com/d0ugal/graith/commit/dd824d4fec3a3cb8c06b15c16f551f172da7d802))
+
 ## [0.73.35](https://github.com/d0ugal/graith/compare/v0.73.34...v0.73.35) (2026-12-30)
 
 
