@@ -14,7 +14,7 @@
   "ghostty": {
     "repository": "https://github.com/ghostty-org/ghostty.git",
     "renovateRef": "main",
-    "commit": "eab9d18bcf61cf4899616fdc6ece62db7914f26d",
+    "commit": "4ec11bdae3f03915107a4903ec0b3ad8e9725e1f",
     "version": "1.4.1-dev",
     "headersSHA256": "0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b",
     "licenseSHA256": "386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1",
@@ -37,7 +37,7 @@
   },
   "zig": {
     "repository": "https://codeberg.org/ziglang/zig",
-    "version": "0.17.0",
+    "version": "0.17.1",
     "sourceURL": "https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz",
     "sourceSHA256": "b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd",
     "linuxX8664URL": "https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz",
@@ -88,7 +88,7 @@
   },
   "simdutf": {
     "repository": "simdutf/simdutf",
-    "version": "9.0.0",
+    "version": "9.7.0",
     "manifestVersion": "9.0.0",
     "commit": "ca7acbcea967b5dcbab490066e99e3a6e6925539",
     "cppSHA256": "38dc5481dc4b7eef95cea8056b84d940419288100f317ecaff683bd89f163263",
