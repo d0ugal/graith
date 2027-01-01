@@ -14,24 +14,24 @@
   "ghostty": {
     "repository": "https://github.com/ghostty-org/ghostty.git",
     "renovateRef": "main",
-    "commit": "eab9d18bcf61cf4899616fdc6ece62db7914f26d",
+    "commit": "4ec11bdae3f03915107a4903ec0b3ad8e9725e1f",
     "version": "1.4.1-dev",
-    "headersSHA256": "0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b",
+    "headersSHA256": "b9dcf5ece885591f5c609cd39882ee1833ff3f6663b5cd24e54d86e16d10a2f9",
     "licenseSHA256": "386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1",
     "licenseConclusion": "MIT",
     "licenseReview": "97036f38b4ac624f105099d931c8a9f8d09c5dc1153e1bf5cda801613733c2a5",
     "appleArtifact": {
-      "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip",
-      "sha256": "c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118"
+      "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-4ec11bd-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip",
+      "sha256": "6eb9a441c0d687e26a9d975c24029f1d241eb95830226f3af16fdf6a53287f56"
     },
     "linuxArtifacts": {
       "amd64": {
-        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-amd64.tar.gz",
-        "sha256": "223f26e425b40f2f824f1a0b772fba8b3e25f475e726808a13844928eb3cfb93"
+        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-4ec11bd-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-amd64.tar.gz",
+        "sha256": "6178b3c06df78df7ef0443a68ac64699b96c4bc5444d0cd9683285afb9763bc9"
       },
       "arm64": {
-        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-arm64.tar.gz",
-        "sha256": "12f86438aab1c8c89b091bc32a8a8fe68a9fe245b2ea11e5dc3c304a0b1ea537"
+        "url": "https://github.com/d0ugal/graith/releases/download/libghostty-vt-4ec11bd-go-cb560b3-zig-0.17.0-linux/libghostty-vt-linux-arm64.tar.gz",
+        "sha256": "b80de035310b0635e41e1a6d1b0d5aec571e68cf60978c626cbbc08c56014b6a"
       }
     }
   },

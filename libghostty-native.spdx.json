@@ -7,7 +7,7 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/d0ugal/graith/sbom/libghostty-native/eab9d18bcf61cf4899616fdc6ece62db7914f26d/cb560b30038f9965470cd7726b39745d3175c80f",
+  "documentNamespace": "https://github.com/d0ugal/graith/sbom/libghostty-native/4ec11bdae3f03915107a4903ec0b3ad8e9725e1f/cb560b30038f9965470cd7726b39745d3175c80f",
   "name": "graith-libghostty-native-dependencies",
   "packages": [
     {
@@ -36,18 +36,18 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:github/ghostty-org/ghostty@eab9d18bcf61cf4899616fdc6ece62db7914f26d",
+          "referenceLocator": "pkg:github/ghostty-org/ghostty@4ec11bdae3f03915107a4903ec0b3ad8e9725e1f",
           "referenceType": "purl"
         }
       ],
       "filesAnalyzed": false,
-      "licenseComments": "Exact source LICENSE SHA-256 386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1. The committed header tree SHA-256 is 0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b. The Apple archive SHA-256 is c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118.",
+      "licenseComments": "Exact source LICENSE SHA-256 386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1. The committed header tree SHA-256 is b9dcf5ece885591f5c609cd39882ee1833ff3f6663b5cd24e54d86e16d10a2f9. The Apple archive SHA-256 is 6eb9a441c0d687e26a9d975c24029f1d241eb95830226f3af16fdf6a53287f56.",
       "licenseConcluded": "MIT",
       "licenseDeclared": "MIT",
       "name": "Ghostty libghostty-vt",
-      "sourceInfo": "Built from exact commit eab9d18bcf61cf4899616fdc6ece62db7914f26d with Zig 0.17.0 and -Demit-lib-vt=true -Demit-xcframework=true -Doptimize=ReleaseFast. No explicit SIMD override is passed by the pinned Apple build.",
+      "sourceInfo": "Built from exact commit 4ec11bdae3f03915107a4903ec0b3ad8e9725e1f with Zig 0.17.0 and -Demit-lib-vt=true -Demit-xcframework=true -Doptimize=ReleaseFast. No explicit SIMD override is passed by the pinned Apple build.",
       "supplier": "Organization: Ghostty contributors",
-      "versionInfo": "1.4.1-dev+eab9d18bcf61cf4899616fdc6ece62db7914f26d"
+      "versionInfo": "1.4.1-dev+4ec11bdae3f03915107a4903ec0b3ad8e9725e1f"
     },
     {
       "SPDXID": "SPDXRef-Package-Uucode",
@@ -130,7 +130,7 @@
     {
       "SPDXID": "SPDXRef-Package-Simdutf",
       "copyrightText": "Copyright 2021 The simdutf authors; Facebook, Inc.; Idiap Research Institute; Deepmind Technologies; NEC Laboratories America; NYU; Google Fuchsia contributors",
-      "downloadLocation": "https://github.com/ghostty-org/ghostty/tree/eab9d18bcf61cf4899616fdc6ece62db7914f26d/pkg/simdutf/vendor",
+      "downloadLocation": "https://github.com/ghostty-org/ghostty/tree/4ec11bdae3f03915107a4903ec0b3ad8e9725e1f/pkg/simdutf/vendor",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
