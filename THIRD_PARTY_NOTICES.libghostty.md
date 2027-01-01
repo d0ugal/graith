@@ -15,7 +15,7 @@ dependency unit.
 | Component | Exact compiled pin | Distributed license conclusion |
 |-----------|--------------------|--------------------------------|
 | go-libghostty | `v0.0.0-20261210190507-cb560b30038f` / `cb560b30038f9965470cd7726b39745d3175c80f` | MIT |
-| Ghostty libghostty-vt | `1.4.1-dev` / `eab9d18bcf61cf4899616fdc6ece62db7914f26d` | MIT |
+| Ghostty libghostty-vt | `1.4.1-dev` / `4ec11bdae3f03915107a4903ec0b3ad8e9725e1f` | MIT |
 | uucode | `0.2.0`, Zig hash `uucode-0.2.0-ZZjBPm6FVgBcY-79AHV8ckQj86z0JwOyVyj89VeZrEiv` | MIT AND Unicode-3.0 |
 | Highway | `1.2.0`, upstream `66486a10623fa0d72fe91260f96c892e41aceb06`, Zig hash `N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE` | BSD-3-Clause, elected from Apache-2.0 OR BSD-3-Clause |
 | Wuffs | `0.4.0-alpha.10+3966.20260623`, mirror `7411f488fe2e2c205c3d3b3d28638b7356522930`, Zig hash `N-V-__8AAP5JWgCGP_AD0teWpa4krRvE9VPZzvviGdbmN4jI` | MIT, declared Apache-2.0 OR MIT |
@@ -37,15 +37,15 @@ The exact verified inputs are:
   `fdf9b4ad7b61687fd3d4b1e3efa63cbc10743e6b733a62669b53a324251357b9`;
 - Ghostty LICENSE SHA-256
   `386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1` and committed-header tree SHA-256
-  `0a6b29fe11d045ea53ce7e25bdfd6b65813e323b9a6818ed31980ee92958f93b`;
+  `b9dcf5ece885591f5c609cd39882ee1833ff3f6663b5cd24e54d86e16d10a2f9`;
 - Linux source-build configuration `-Demit-lib-vt=true`,
   `-Demit-xcframework=false`, `-Doptimize=ReleaseFast`, and the
   target-specific `-Dtarget=x86_64-linux-gnu` or
   `-Dtarget=aarch64-linux-gnu`; no Apple archive is used for Linux;
 - Apple testing archive used by the macOS native candidate
-  `https://github.com/d0ugal/graith/releases/download/libghostty-vt-eab9d18-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip`
+  `https://github.com/d0ugal/graith/releases/download/libghostty-vt-4ec11bd-go-cb560b3-zig-0.17.0/libghostty-vt.xcframework.zip`
   SHA-256
-  `c3580cb98ffe4195431c23c997662f5be55745091175f87ed34ab8287e981118`;
+  `6eb9a441c0d687e26a9d975c24029f1d241eb95830226f3af16fdf6a53287f56`;
 - Zig source URL `https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz`,
   source SHA-256
   `b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd`,
