@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.4.2
+	charm.land/bubbletea/v2 v2.5.0
 	charm.land/lipgloss/v2 v2.1.2
 	github.com/adhocore/gronx v1.20.18
 	github.com/adrg/xdg v0.5.3
