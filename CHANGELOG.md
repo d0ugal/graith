@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.73.38](https://github.com/d0ugal/graith/compare/v0.73.37...v0.73.38) (2027-01-02)
+
+
+### Dependencies
+
+* **deps:** update renovate/renovate docker tag to v45.61.2 ([#3080](https://github.com/d0ugal/graith/issues/3080)) ([d5aef98](https://github.com/d0ugal/graith/commit/d5aef98dc141e501b8e3ede5a561fafdba04e64d))
+
 ## [0.73.37](https://github.com/d0ugal/graith/compare/v0.73.36...v0.73.37) (2027-01-02)
 
 
