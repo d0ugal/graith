@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.73.37](https://github.com/d0ugal/graith/compare/v0.73.36...v0.73.37) (2027-01-02)
+
+
+### Bug Fixes
+
+* update module charm.land/bubbletea/v2 to v2.5.0 ([#3076](https://github.com/d0ugal/graith/issues/3076)) ([8368e82](https://github.com/d0ugal/graith/commit/8368e82ea21c87fe3b51633f92724efc91bd24c5))
+* update module github.com/creack/pty to v1.1.25 ([#3074](https://github.com/d0ugal/graith/issues/3074)) ([ffae2da](https://github.com/d0ugal/graith/commit/ffae2da6629272c732ae609b26711005ba4061bf))
+
+
+### Dependencies
+
+* **deps:** update renovate/renovate docker tag to v45.60.5 ([#3070](https://github.com/d0ugal/graith/issues/3070)) ([619fcab](https://github.com/d0ugal/graith/commit/619fcabcfd85cde0d1910c702633a4d1e78d26e9))
+* **deps:** update renovate/renovate docker tag to v45.60.6 ([#3072](https://github.com/d0ugal/graith/issues/3072)) ([9f6aa6f](https://github.com/d0ugal/graith/commit/9f6aa6f1d7b1a15c199f690721da9a34d0d3e4ea))
+* **deps:** update renovate/renovate docker tag to v45.60.8 ([#3073](https://github.com/d0ugal/graith/issues/3073)) ([8210bb9](https://github.com/d0ugal/graith/commit/8210bb932a9b74b10b483723aed85cdb9bb7b576))
+* **deps:** update renovate/renovate docker tag to v45.61.0 ([#3075](https://github.com/d0ugal/graith/issues/3075)) ([d6f0dcc](https://github.com/d0ugal/graith/commit/d6f0dccb2d2758c743266ed04e96ba07f141678a))
+* **deps:** update renovate/renovate docker tag to v45.61.1 ([#3077](https://github.com/d0ugal/graith/issues/3077)) ([dc36f1a](https://github.com/d0ugal/graith/commit/dc36f1a4dba14ea92620273fad8a70055e765fa3))
+
 ## [0.73.36](https://github.com/d0ugal/graith/compare/v0.73.35...v0.73.36) (2026-12-31)
 
 
